@@ -47,7 +47,7 @@ const jobsSource = {
   /** 自动采集开关标签。 */
   "jobs.source.auto-enabled": "每天自动采集",
   /** 自动采集开关说明。 */
-  "jobs.source.auto-hint": "开启后，打开应用时若距上次采集超过 24 小时会自动采集一次。",
+  "jobs.source.auto-hint": "开启后，打开应用时若今天还没采集过（与上次不是同一天）会自动采集一次。",
   /** 表单：来源名称。 */
   "jobs.source.form.name": "来源名称",
   /** 表单：来源名称占位。 */

@@ -179,17 +179,27 @@ def test_acquire_running_is_exclusive(db_session):
     assert store.acquire_running(source) is True
 
 
-def test_pick_due_auto_sources_respects_interval(db_session):
-    from datetime import timedelta
+def test_pick_due_auto_sources_collects_once_per_local_day(db_session):
+    """按本地日历天判定：同一天内已成功采过不再采，换一天就采。"""
+    from datetime import UTC, datetime, timedelta
 
     from app.models.profile import utcnow
 
     source = _make_source(db_session, auto_enabled=True)
+    # 从没采过 → 该采。
     assert source in store.pick_due_auto_sources(db_session)
-    source.last_run_at = utcnow() - timedelta(hours=1)
+
+    # 今天早些时候采过（同一本地日）→ 不再采。用"现在 - 1 分钟"落在同一自然日。
+    source.last_run_at = utcnow() - timedelta(minutes=1)
     db_session.commit()
     assert source not in store.pick_due_auto_sources(db_session)
-    source.last_run_at = utcnow() - timedelta(hours=30)
+
+    # 昨天采过（明显的上一个本地日）→ 该采。用本地时区的"昨天中午"，避免跨日边界抖动。
+    now_local = datetime.now(UTC).astimezone()
+    yesterday_noon_local = (now_local - timedelta(days=1)).replace(
+        hour=12, minute=0, second=0, microsecond=0
+    )
+    source.last_run_at = yesterday_noon_local.astimezone(UTC).replace(tzinfo=None)
     db_session.commit()
     assert source in store.pick_due_auto_sources(db_session)
 

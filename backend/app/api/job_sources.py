@@ -7,7 +7,7 @@
 - ``GET  /``：全部来源；``POST /``：新建；``PUT /{id}``：更新；``DELETE /{id}``：删除；
 - ``POST /{id}/collect``：手动采集一次（翻 N 页，逐条去重后落备选岗位）；
 - ``POST /auto-collect``：**自动采集检查**（前端在应用挂载时调一次）——挑出距上次采集
-  超过 24h 且开启自动采集的来源，逐个采一次，返回实际采了哪些。
+  跨天（上次采集的本地日期与今天不同）且开启自动采集的来源，逐个采一次，返回实际采了哪些。
 
 采集是**异步**的（要 await httpx）；同步的落库工作在线程池里做（``run_sync``），
 与既有链接导入路由同一取舍。
@@ -133,7 +133,7 @@ def _run_async_collect(
 
 @router.post("/auto-collect", response_model=AutoCollectOut)
 async def auto_collect_route(db: Session = Depends(get_db)) -> AutoCollectOut:
-    """自动采集检查：挑出"距上次采集超过 24h 且开启自动采集"的来源逐个采一次。
+    """自动采集检查：挑出"跨天（上次采集的本地日期与今天不同）且开启自动采集"的来源逐个采一次。
 
     前端在应用挂载时调一次即可（桌面应用无常驻调度器）。判定在服务端做，前端不必记时间。
     """

@@ -30,7 +30,7 @@ const jobsSource = {
   "jobs.source.last-failed": "Last failed",
   "jobs.source.auto-enabled": "Auto-collect daily",
   "jobs.source.auto-hint":
-    "When on, opening the app collects once if more than 24 hours have passed since the last run.",
+    "When on, opening the app collects once per day: if the last run was on an earlier date, it collects again on launch.",
   "jobs.source.form.name": "Source name",
   "jobs.source.form.name-placeholder": "e.g. Guopin - Chongqing backend",
   "jobs.source.form.kind": "API type",
