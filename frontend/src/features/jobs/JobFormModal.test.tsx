@@ -50,6 +50,7 @@ describe("JobFormModal", () => {
           additional_info: "提供员工宿舍，面试包含门店案例分析",
           source_url: "",
           posted_at: "2026-08-20",
+          deadline: "",
           status: "开放中",
           warnings: [],
         },
@@ -116,6 +117,7 @@ const DRAFT = {
   additional_info: "",
   source_url: "",
   posted_at: "",
+  deadline: "",
   status: "开放中",
   warnings: ["识别结果来自截图，请对照截图核对后再保存。"],
   parse_engine: "ai" as const,
@@ -344,6 +346,7 @@ describe("JobFormModal 识别结果提示（回填与否）", () => {
     additional_info: "",
     source_url: "",
     posted_at: "",
+    deadline: "",
     parse_engine: "local" as const,
     recognized_text: "",
   };

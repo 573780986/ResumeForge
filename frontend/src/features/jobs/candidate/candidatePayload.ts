@@ -20,6 +20,8 @@ export function candidateToJobPayload(candidate: CandidateJobDetail): Partial<Jo
     company: candidate.company,
     location: candidate.location,
     salary: candidate.salary,
+    posted_at: candidate.posted_at,
+    deadline: candidate.deadline,
     job_type: candidate.job_type,
     source_url: candidate.source_url,
     description: candidate.description,

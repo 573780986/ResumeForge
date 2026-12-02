@@ -29,6 +29,8 @@ function candidate(overrides: Partial<CandidateJob> = {}): CandidateJob {
     company: "天津云际",
     location: "天津·西青区",
     salary: "23-26K",
+    posted_at: "",
+    deadline: "",
     raw_text: "",
     description: "岗位职责：负责前后端开发。",
     requirements: "任职要求：三年经验。",

@@ -110,6 +110,7 @@ function makeJob(overrides: Partial<Job> = {}): Job {
     source: "",
     source_url: "",
     posted_at: "",
+    deadline: "",
     status: "",
     note: "",
     note_images: [],

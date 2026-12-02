@@ -21,6 +21,7 @@ const JOB: Job = {
   source: "手动添加",
   source_url: "",
   posted_at: "2026-08-20",
+  deadline: "",
   status: "开放中",
   note: "",
   note_images: [],

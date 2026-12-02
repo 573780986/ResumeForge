@@ -38,6 +38,8 @@ class Job(Base):
     source: Mapped[str] = mapped_column(String(64), default="手动添加")
     source_url: Mapped[str] = mapped_column(String(512), default="")  # 投递链接
     posted_at: Mapped[str] = mapped_column(String(32), default="")  # 发布时间的原始文本
+    # 报名截止时间（原文文本，只到日；0039 起）。接口采集能带，手动为空；空串 = 不限/未知。
+    deadline: Mapped[str] = mapped_column(String(32), default="", server_default="")
     status: Mapped[str] = mapped_column(String(16), default=JOB_STATUS_OPEN, index=True)
     note: Mapped[str] = mapped_column(Text, default="")
     # 备注里的图片（受限的 base64 data URL 列表）：招聘截图、内推码截图等。

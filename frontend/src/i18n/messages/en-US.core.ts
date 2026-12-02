@@ -128,6 +128,8 @@ const core = {
   "jobs.candidate.detail.source-manual": "Added manually",
   "jobs.candidate.detail.status-imported": "Imported #{id}",
   "jobs.candidate.detail.status-pending": "Pending review",
+  "jobs.candidate.detail.posted-at": "Posted on",
+  "jobs.candidate.detail.deadline": "Application deadline",
   "jobs.candidate.detail.source-url": "Original Job URL",
   "jobs.candidate.detail.open-source": "Open the original Job page",
   "jobs.candidate.detail.jd": "Job description",

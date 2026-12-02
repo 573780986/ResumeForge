@@ -82,6 +82,8 @@ export interface Job {
   source: string;
   source_url: string;
   posted_at: string;
+  /** 报名截止时间（原文文本，只到日；接口采集才有，空串=不限）。 */
+  deadline: string;
   status: string;
   note: string;
   /** 备注里的图片（受限的 base64 data URL，最多 2 张）。 */
@@ -183,6 +185,7 @@ export interface JobPayload {
   additional_info?: string;
   source_url?: string;
   posted_at?: string;
+  deadline?: string;
   status?: string;
   note?: string;
   note_images?: string[];
@@ -210,6 +213,9 @@ export interface CandidateJob {
   /** 采集多带出来的两个字段；手动粘贴的候选为空串。 */
   location: string;
   salary: string;
+  /** 发布时间 / 报名截止时间（原文文本，只到日；接口采集才有，手动为空）。 */
+  posted_at: string;
+  deadline: string;
   raw_text: string;
   images: string[];
   note: string;
@@ -306,8 +312,10 @@ export interface CandidateCsvImportResult {
 }
 
 export interface ParsedJobDraft extends Required<
-  Omit<JobPayload, "note" | "favorite" | "note_images" | "recognition_source">
+  Omit<JobPayload, "note" | "favorite" | "note_images" | "recognition_source" | "deadline">
 > {
+  /** 报名截止：识别结果可能不带（只有接口采集有），所以从 Required 里排除、保持可选。 */
+  deadline?: string;
   warnings: string[];
   /**
    * 识别引擎（模型还是本地规则）。与 `Job.recognition_source`（招聘信息的**录入方式**）

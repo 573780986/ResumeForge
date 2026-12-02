@@ -87,6 +87,16 @@ export default function JobFormFields({ fillingField = null }: Props) {
         <DatePicker style={{ width: "100%" }} />
       </Form.Item>
       <Form.Item
+        name="deadline"
+        className={itemClass("deadline")}
+        label={t("jobForm.field.deadline")}
+        // 与发布时间同构：字符串 <-> Dayjs 互转，存 YYYY-MM-DD。
+        getValueProps={(value: string) => ({ value: value ? dayjs(value) : null })}
+        normalize={(value: Dayjs | null) => (value ? value.format("YYYY-MM-DD") : "")}
+      >
+        <DatePicker style={{ width: "100%" }} />
+      </Form.Item>
+      <Form.Item
         name="description"
         className={itemClass("description")}
         label={t("jobForm.field.description")}

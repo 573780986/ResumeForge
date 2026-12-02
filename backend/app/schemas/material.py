@@ -230,6 +230,8 @@ class CandidateJobCreate(BaseModel):
     # 采集多带出来的两个字段（手动添加表单没有；CSV 导入与未来表单扩展会用到）。
     location: str = Field(default="", max_length=64)
     salary: str = Field(default="", max_length=64)
+    posted_at: str = Field(default="", max_length=32)
+    deadline: str = Field(default="", max_length=32)
     raw_text: str = Field(default="", max_length=MAX_CANDIDATE_JOB_TEXT_CHARS)
     images: list[str] = Field(default_factory=list, max_length=MAX_EXTRACTION_IMAGE_COUNT)
     note: str = Field(default="", max_length=2000)
@@ -270,6 +272,8 @@ class CandidateJobUpdate(BaseModel):
     company: str | None = Field(default=None, max_length=128)
     location: str | None = Field(default=None, max_length=64)
     salary: str | None = Field(default=None, max_length=64)
+    posted_at: str | None = Field(default=None, max_length=32)
+    deadline: str | None = Field(default=None, max_length=32)
     raw_text: str | None = Field(default=None, max_length=MAX_CANDIDATE_JOB_TEXT_CHARS)
     images: list[str] | None = Field(default=None, max_length=MAX_EXTRACTION_IMAGE_COUNT)
     note: str | None = Field(default=None, max_length=2000)
@@ -302,6 +306,8 @@ class CandidateJobOut(BaseModel):
     # 采集多带出来的两个字段（手动粘贴的候选留空）。
     location: str = ""
     salary: str = ""
+    posted_at: str = ""
+    deadline: str = ""
     raw_text: str
     images: list[str] = Field(default_factory=list)
     note: str

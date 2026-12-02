@@ -65,6 +65,7 @@ beforeEach(() => {
         company: "示例公司",
         location: "上海",
         posted_at: "2026-08-20",
+        deadline: "",
         status: "开放中",
         favorite: true,
         favorited_at: "2026-11-01T10:00:00",

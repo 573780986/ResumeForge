@@ -37,6 +37,10 @@ class RawJob:
     requirements: str = ""
     additional_info: str = ""
     source_url: str = ""
+    #: 发布时间（原文文本，如 "2026-09-16"）。空串 = 该来源不提供。
+    posted_at: str = ""
+    #: 报名截止时间（原文文本，如 "2027-03-07"）。空串 = 该来源不提供或常年开放。
+    deadline: str = ""
     #: 来源内的稳定唯一键（如 iguopin 的 job_id）。用于精确去重；空串 = 该来源不提供。
     external_id: str = ""
     job_type: str = ""

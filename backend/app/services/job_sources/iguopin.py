@@ -80,6 +80,65 @@ def _location_text(job: dict[str, Any]) -> str:
     return str(job.get("district_cn") or "").strip()
 
 
+def _date_text(value: Any) -> str:
+    """把接口的 "YYYY-MM-DD HH:MM:SS" 或空值统一成 "YYYY-MM-DD"（只到日）。
+
+    岗位发布时间/截止时间在界面上是日期，不需要时分秒；截到日既便于排序（后端按
+    ``date(posted_at)`` 排），也不会把 "0000-00-00" 这类占位串带进表单。
+    """
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    head = text.split(" ")[0].split("T")[0]
+    # 只保留像日期的部分，避免把 "长期有效""面议"之类文本塞进日期字段。
+    parts = head.split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts) and parts[0] != "0000":
+        return head
+    return ""
+
+
+def _list_text(value: Any) -> str:
+    """把字符串数组拼成顿号分隔文本（专业、公司标签这类）。"""
+    if isinstance(value, list):
+        items = [str(v).strip() for v in value if str(v).strip()]
+        return "、".join(items)
+    return str(value or "").strip()
+
+
+def _extra_info(job: dict[str, Any]) -> str:
+    """把「不属于职责/要求但有用」的字段拼成一段，落进 additional_info。
+
+    这些是接口给、而我们没单开列的元信息：学历、经验、专业、招聘人数、工作性质、
+    公司性质/行业/规模。拼成人读的几行，用户在「其他招聘信息」里一眼能看到，
+    导入岗位后也随 additional_info 一起进岗位广场，不丢。
+    """
+    lines: list[str] = []
+    edu = str(job.get("education_cn") or "").strip()
+    exp = str(job.get("experience_cn") or "").strip()
+    major = _list_text(job.get("major_cn"))
+    amount = job.get("amount")
+    nature = str(job.get("nature_cn") or "").strip()
+    if edu:
+        lines.append(f"学历：{edu}")
+    if exp:
+        lines.append(f"经验：{exp}")
+    if major:
+        lines.append(f"专业：{major}")
+    if isinstance(amount, int) and amount > 0:
+        lines.append(f"招聘人数：{amount} 人")
+    if nature:
+        lines.append(f"工作性质：{nature}")
+    company_info = job.get("company_info") or {}
+    if isinstance(company_info, dict) and company_info:
+        nature_c = str(company_info.get("nature_cn") or "").strip()
+        industry = str(company_info.get("industry_cn") or "").strip()
+        scale = str(company_info.get("scale_cn") or "").strip()
+        tags = [t for t in (nature_c, industry, scale) if t]
+        if tags:
+            lines.append(f"公司：{' / '.join(tags)}")
+    return "\n".join(lines)
+
+
 def _split_contents(contents: str) -> tuple[str, str, str]:
     """把 contents 按【岗位职责】【任职条件】切成 (description, requirements, additional)。"""
     text = str(contents or "").strip()
@@ -164,6 +223,10 @@ class IguopinAdapter(JobSourceAdapter):
             return None  # 没岗位名没法成为正式岗位；跳过而不是塞空标题。
         job_id = str(item.get("job_id") or "").strip()
         description, requirements, additional = _split_contents(str(item.get("contents") or ""))
+        # 接口给的学历/经验/专业/公司性质等元信息，拼进「其他招聘信息」一起带走。
+        extra = _extra_info(item)
+        additional_parts = [p for p in (additional, extra) if p]
+        additional_info = "\n".join(additional_parts)
         source_url = ""
         if job_id:
             # 国聘岗位详情页拼法：/jobs/<id>（只作为「回原站看」入口，不参与抓取）。
@@ -175,8 +238,10 @@ class IguopinAdapter(JobSourceAdapter):
             salary=_salary_text(item),
             description=description,
             requirements=requirements,
-            additional_info=additional,
+            additional_info=additional_info,
             source_url=source_url,
+            posted_at=_date_text(item.get("start_time")),
+            deadline=_date_text(item.get("end_time")),
             external_id=f"iguopin:{job_id}" if job_id else "",
             job_type=str(item.get("recruitment_type_cn") or "").strip(),
             raw=item,

@@ -52,6 +52,7 @@ const BASE_JOB: Job = {
   source: "BOSS直聘",
   source_url: "https://www.zhipin.com/job/1",
   posted_at: "2026年8月20日",
+  deadline: "",
   status: "开放中",
   note: "",
   note_images: [],

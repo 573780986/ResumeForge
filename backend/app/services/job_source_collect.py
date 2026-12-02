@@ -192,6 +192,8 @@ def _stage_one(db: Session, source: JobSource, raw_job: RawJob, outcome: Collect
         company=raw_job.company,
         location=raw_job.location,
         salary=raw_job.salary,
+        posted_at=raw_job.posted_at,
+        deadline=raw_job.deadline,
         source_url=raw_job.source_url,
         description=raw_job.description,
         requirements=raw_job.requirements,

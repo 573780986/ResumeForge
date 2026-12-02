@@ -21,6 +21,7 @@ const jobForm = {
   "jobForm.field.status": "状态",
   "jobForm.field.sourceUrl": "投递链接",
   "jobForm.field.postedAt": "发布时间（选填）",
+  "jobForm.field.deadline": "报名截止（选填）",
   "jobForm.field.description": "岗位描述（JD）",
   "jobForm.field.requirements": "任职要求（选填）",
   "jobForm.field.additionalInfo": "其他招聘信息（选填）",

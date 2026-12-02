@@ -61,6 +61,7 @@ const JOB: JobList = {
   source: "手动添加",
   source_url: "",
   posted_at: "",
+  deadline: "",
   status: "开放中",
   note: "",
   note_images: [],

@@ -38,6 +38,14 @@ def _job(job_id: str, name: str, company: str = "某公司") -> dict[str, Any]:
         "wage_unit_cn": "K",
         "district_list": [{"area_cn": "重庆-九龙坡区"}],
         "recruitment_type_cn": "校招",
+        "start_time": "2026-09-16 00:00:00",
+        "end_time": "2027-03-07 23:59:59",
+        "education_cn": "本科",
+        "experience_cn": "应届生",
+        "major_cn": ["计算机类", "机械类"],
+        "amount": 5,
+        "nature_cn": "校招",
+        "company_info": {"nature_cn": "国企", "industry_cn": "其他制造业", "scale_cn": "5000-10000人"},
     }
 
 
@@ -83,6 +91,13 @@ def test_iguopin_parses_and_split_jd_sections():
     assert "三年经验" in job.requirements
     assert job.salary == "10-20K"
     assert job.location == "重庆-九龙坡区"
+    # 发布时间/截止时间只到日；其他元信息拼进 additional_info。
+    assert job.posted_at == "2026-09-16"
+    assert job.deadline == "2027-03-07"
+    assert "学历：本科" in job.additional_info
+    assert "专业：计算机类、机械类" in job.additional_info
+    assert "招聘人数：5 人" in job.additional_info
+    assert "公司：国企 / 其他制造业 / 5000-10000人" in job.additional_info
 
 
 def test_iguopin_error_code_raises():
@@ -127,6 +142,9 @@ def test_collect_stages_jobs_then_dedupes(db_session):
     assert outcome.failed is False, outcome.error
     assert outcome.staged == 2
     assert db_session.query(CandidateJob).count() == 2
+    staged = db_session.query(CandidateJob).filter_by(external_id="iguopin:1").one()
+    assert staged.posted_at == "2026-09-16"
+    assert staged.deadline == "2027-03-07"
     db_session.refresh(source)
     assert source.last_run_at is not None
     assert source.last_result["staged"] == 2

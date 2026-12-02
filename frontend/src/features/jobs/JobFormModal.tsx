@@ -254,6 +254,7 @@ export default function JobFormModal({
           additional_info: draft.additional_info,
           source_url: draft.source_url,
           posted_at: draft.posted_at,
+          deadline: draft.deadline,
           status: draft.status,
           recognition_source: sourceForInputKind(inputKind),
         });

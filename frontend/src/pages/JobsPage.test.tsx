@@ -68,6 +68,7 @@ const BASE_JOB: Job = {
   source: "手动添加",
   source_url: "",
   posted_at: "2026年8月20日",
+  deadline: "",
   status: "开放中",
   note: "",
   note_images: [],

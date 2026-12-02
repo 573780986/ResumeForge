@@ -275,6 +275,10 @@ const zhCN = {
   "jobs.candidate.detail.status-imported": "已导入 #{id}",
   /** 待处理状态的标签。 */
   "jobs.candidate.detail.status-pending": "待处理",
+  /** 发布时间这一行。 */
+  "jobs.candidate.detail.posted-at": "发布时间",
+  /** 报名截止时间这一行。 */
+  "jobs.candidate.detail.deadline": "报名截止",
   /** 原岗位链接这一行。 */
   "jobs.candidate.detail.source-url": "原岗位链接",
   /** 打开原站页面的链接文字。 */

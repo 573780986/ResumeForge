@@ -113,6 +113,8 @@ def import_candidates(db: Session, candidate_ids: list[int]) -> dict:
                 # 的透传标注，最后回落「校招」。
                 job_type=(job_type_from_title(candidate.title) or candidate.job_type or "校招"),
                 source_url=candidate.source_url,
+                posted_at=candidate.posted_at,
+                deadline=candidate.deadline,
                 # 采集回来的 JD 已经按小标题切成两段，直接各归各位；
                 # 手动粘贴的候选没有这两段，退回用原文填描述（与以前的导入行为一致）。
                 description=candidate.description or candidate.raw_text,

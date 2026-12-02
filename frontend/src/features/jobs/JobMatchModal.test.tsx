@@ -84,6 +84,7 @@ const JOB: Job = {
   source: "BOSS直聘",
   source_url: "https://www.zhipin.com/job/12",
   posted_at: "",
+  deadline: "",
   status: "开放中",
   note: "",
   note_images: [],

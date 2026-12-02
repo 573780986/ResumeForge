@@ -146,6 +146,11 @@ export function CandidateCardGrid({
                       {t("jobsCandidate.card.rawLength", { count: candidate.raw_text.length })}
                     </Tag>
                   )}
+                  {candidate.deadline && (
+                    <Tag color="volcano">
+                      {t("jobsCandidate.card.deadline", { date: candidate.deadline })}
+                    </Tag>
+                  )}
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t("jobsCandidate.card.updatedAt", {

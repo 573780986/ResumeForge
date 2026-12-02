@@ -11,6 +11,7 @@ const jobsCandidate = {
   "jobsCandidate.card.deleteConfirm": "Delete this Job lead?",
   "jobsCandidate.card.images": "{count} screenshots",
   "jobsCandidate.card.rawLength": "Source text: {count} characters",
+  "jobsCandidate.card.deadline": "Closes {date}",
   "jobsCandidate.card.updatedAt": "Updated {time}",
   "jobsCandidate.batch.emptyFiltered": "No Job leads match this filter",
   "jobsCandidate.batch.overLimit":

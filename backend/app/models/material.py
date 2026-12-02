@@ -76,6 +76,10 @@ class CandidateJob(Base):
     # 采集多带出来的字段：粘贴文本拿不到城市与薪资，而采集能拿到（迁移 0015）。
     location: Mapped[str] = mapped_column(String(64), default="", server_default="")
     salary: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    # 发布时间与报名截止时间（原文文本，只到日；迁移 0039）。接口采集才带这两项，
+    # 手动/CSV 为空。导入岗位时原样透传给正式岗位的 posted_at / deadline。
+    posted_at: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    deadline: Mapped[str] = mapped_column(String(32), default="", server_default="")
     # 原始岗位链接：既用于**与正式岗位双向去重**（同一链接不再重复采集），
     # 也是"回原站看这条岗位"的入口。
     source_url: Mapped[str] = mapped_column(String(512), default="", server_default="")

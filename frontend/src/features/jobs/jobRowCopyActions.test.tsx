@@ -33,6 +33,7 @@ const JOB: JobList = {
   source: "手动添加",
   source_url: "https://example.com/jobs/7",
   posted_at: "2026-10-01",
+  deadline: "",
   status: "开放中",
   note: "内推人：老王",
   note_images: [],

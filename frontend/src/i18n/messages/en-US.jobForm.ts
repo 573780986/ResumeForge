@@ -22,6 +22,7 @@ const jobForm = {
   "jobForm.field.status": "Status",
   "jobForm.field.sourceUrl": "Application link",
   "jobForm.field.postedAt": "Posted on (optional)",
+  "jobForm.field.deadline": "Application deadline (optional)",
   "jobForm.field.description": "Job description (JD)",
   "jobForm.field.requirements": "Requirements (optional)",
   "jobForm.field.additionalInfo": "Other hiring info (optional)",

@@ -19,6 +19,7 @@ const jobsCandidate = {
   "jobsCandidate.card.images": "截图 {count} 张",
   /** 招聘原文字数标签。 */
   "jobsCandidate.card.rawLength": "原文 {count} 字",
+  "jobsCandidate.card.deadline": "截止 {date}",
   /** 最后更新时间。 */
   "jobsCandidate.card.updatedAt": "更新于 {time}",
   /** 跨页全选：当前筛选下一条都没有。 */

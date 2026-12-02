@@ -11,7 +11,7 @@ const jobsSource = {
   "jobs.source.title": "Collect from API",
   "jobs.source.action.open": "Collect from API",
   "jobs.source.intro":
-    "Save a recruiting API (request URL, method, headers, body), then click Collect now to drop the returned jobs into Job leads. Jobs already collected - including ones you deleted - are never imported twice.",
+    "Save a recruiting API (URL, method, headers, body), then click Collect now to send results to Job leads. Collected or deleted jobs never come back twice.",
   "jobs.source.empty": "No APIs saved yet. Create one, or just use the built-in Guopin.",
   "jobs.source.new": "New source",
   "jobs.source.delete-confirm": "Delete this source?",

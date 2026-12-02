@@ -37,6 +37,8 @@ const CANDIDATE: CandidateJob = {
   company: "acme",
   location: "",
   salary: "",
+  posted_at: "",
+  deadline: "",
   source: "粘贴文本",
   source_url: "",
   raw_text: "",

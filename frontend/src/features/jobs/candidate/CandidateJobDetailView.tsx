@@ -78,6 +78,25 @@ export default function CandidateJobDetailView({ candidate, onEdit, onImport }: 
       label: t("jobs.candidate.detail.company"),
       children: candidate.company || t("jobs.candidate.detail.company-unknown"),
     },
+    // 发布时间 / 报名截止：接口采集才有，手动录入为空则不出这一行。
+    ...(candidate.posted_at
+      ? [
+          {
+            key: "posted_at",
+            label: t("jobs.candidate.detail.posted-at"),
+            children: candidate.posted_at,
+          },
+        ]
+      : []),
+    ...(candidate.deadline
+      ? [
+          {
+            key: "deadline",
+            label: t("jobs.candidate.detail.deadline"),
+            children: candidate.deadline,
+          },
+        ]
+      : []),
     {
       key: "source",
       label: t("jobs.candidate.detail.source"),

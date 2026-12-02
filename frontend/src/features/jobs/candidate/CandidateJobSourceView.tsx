@@ -31,6 +31,7 @@ import {
   updateJobSource,
 } from "../../../api/jobSources";
 import { t } from "../../../i18n";
+import { formatServerTime } from "../../../utils/serverTime";
 import { useLocale } from "../../../i18n/i18nContext";
 import type { JobSourceAdapter, JobSourceInput, JobSourceRecord } from "../../../types";
 import EmptyState from "../../../components/common/EmptyState";
@@ -86,7 +87,7 @@ function toForm(source: JobSourceRecord): FormState {
 /** 上次采集时间展示成一句话；没有则「还没有采集过」。 */
 function lastRunText(source: JobSourceRecord): string {
   if (!source.last_run_at) return t("jobs.source.never-run");
-  return t("jobs.source.last-run", { time: new Date(source.last_run_at).toLocaleString() });
+  return t("jobs.source.last-run", { time: formatServerTime(source.last_run_at) });
 }
 
 /** 空串 → {}；非对象 → null（表示"格式不对"，由调用方报错）。 */
