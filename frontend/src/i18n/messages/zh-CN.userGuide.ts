@@ -213,6 +213,9 @@ const userGuide = {
   "userGuide.workflow.step1.point33.lead": "填过什么可以回看",
   "userGuide.workflow.step1.point33.text":
     "底部「填充记录」会保存每次填充的时间、页面、字段、值、结果和快照，**只存本机**。普通切页或关掉受控浏览器不会丢当前草稿；回到网申页可继续，点「结束本次填写」才清理。",
+  "userGuide.workflow.step1.point34.lead": "从接口采集",
+  "userGuide.workflow.step1.point34.text":
+    "备选岗位里点「从接口采集」：把一条招聘站点的 JSON 请求链接存成「来源」（内置国聘，也可自建），点「采集」按它拉取并暂存；**已采集过的、以及你删掉的岗位都不会再进来**。开启自动采集后，每次打开应用若距上次已过一天就自动采一次，采到新岗位会提示。",
   "userGuide.workflow.step1.actionLabel": "前往岗位广场",
   // ── 第 2 步 · 跟进求职进度（workflowSteps.ts） ──
   "userGuide.workflow.step2.title": "跟进求职进度",

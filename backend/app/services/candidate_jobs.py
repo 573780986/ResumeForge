@@ -200,6 +200,7 @@ def stage_candidate_job(
     source: str = "",
     task_id: int | None = None,
     job_type: str = "",
+    external_id: str = "",
 ) -> CandidateJob:
     """把一条采集结果放进暂存区（等用户在投递台里挑选后再导入岗位广场）。
 
@@ -218,6 +219,7 @@ def stage_candidate_job(
         source=source,
         collect_task_id=task_id,
         job_type=job_type,
+        external_id=(external_id or "").strip()[:128],
         status=CANDIDATE_JOB_PENDING,
     )
     db.add(candidate)
@@ -226,7 +228,7 @@ def stage_candidate_job(
 
 
 def find_staged_candidate(
-    db: Session, *, title: str = "", company: str = "", source_url: str = ""
+    db: Session, *, title: str = "", company: str = "", source_url: str = "", external_id: str = ""
 ) -> CandidateJob | None:
     """暂存区里是否已有同一个岗位（**与岗位广场那套判据共用同一份实现**）。
 
@@ -245,6 +247,7 @@ def find_staged_candidate(
         company=company,
         source_url=source_url,
         skip_deleted=True,
+        external_id=external_id,
     )
 
 

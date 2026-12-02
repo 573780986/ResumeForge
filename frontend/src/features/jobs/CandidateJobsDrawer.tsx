@@ -9,7 +9,13 @@
  * 走 L2 内联确认条（`useDiscardGuard`，与 `FormModal` 同一份判据）。抽屉里会装表单，
  * 所以蒙层不可关（`mask.closable: false`，与 `AGENTS.md` 的弹层规则一致）。
  */
-import { ArrowLeftOutlined, ImportOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
+import {
+  ApiOutlined,
+  ArrowLeftOutlined,
+  ImportOutlined,
+  PlusOutlined,
+  UploadOutlined,
+} from "@ant-design/icons";
 import { App, Button, Drawer, Input, Pagination, Space, Typography } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteCandidateJob, getCandidateJob, listCandidateJobsPage } from "../../api/candidateJob";
@@ -23,6 +29,7 @@ import { useDiscardGuard } from "../../components/common/useDiscardGuard";
 import CandidateBatchToolbar from "./CandidateBatchToolbar";
 import { CandidateCardGrid } from "./candidate/CandidateCardGrid";
 import { CandidateImportView } from "./candidate/CandidateImportView";
+import { CandidateJobSourceView } from "./candidate/CandidateJobSourceView";
 import CandidateJobDetailView from "./candidate/CandidateJobDetailView";
 import { CandidateJobFormView } from "./candidate/CandidateJobFormView";
 import { useCandidateBatchTools } from "./candidate/useCandidateBatchTools";
@@ -32,7 +39,7 @@ import { useCandidateForm } from "./candidate/useCandidateForm";
 const CANDIDATE_PAGE_SIZE = 12;
 
 /** 抽屉里的四屏（同一时刻只渲染一屏，也只有一个容器）。 */
-type CandidateDrawerView = "list" | "detail" | "form" | "import";
+type CandidateDrawerView = "list" | "detail" | "form" | "import" | "source";
 
 interface Props {
   open: boolean;
@@ -270,6 +277,7 @@ export default function CandidateJobsDrawer({
   const titleOf = (): string => {
     if (view === "detail") return t("jobs.candidate.detail.title");
     if (view === "import") return t("jobs.candidate.import.title");
+    if (view === "source") return t("jobs.source.title");
     if (view === "form") {
       return form.editing
         ? t("jobs.candidate.form.title-edit")
@@ -292,6 +300,9 @@ export default function CandidateJobsDrawer({
           <Space>
             <Button icon={<UploadOutlined />} onClick={() => setView("import")}>
               {t("jobs.candidate.action.import-csv")}
+            </Button>
+            <Button icon={<ApiOutlined />} onClick={() => setView("source")}>
+              {t("jobs.source.action.open")}
             </Button>
             <Button
               type="primary"
@@ -451,11 +462,17 @@ export default function CandidateJobsDrawer({
           onAddImages={form.addImages}
           onRejected={form.rejectHint}
         />
-      ) : (
+      ) : view === "import" ? (
         <CandidateImportView
           onClose={backToList}
           onImported={(imported) => {
             message.success(t("jobs.candidate.imported-from-csv", { count: imported }));
+            void load();
+          }}
+        />
+      ) : (
+        <CandidateJobSourceView
+          onImported={() => {
             void load();
           }}
         />

@@ -202,6 +202,8 @@ import enumsTracker from "./en-US.enumsTracker";
 import interviewVoice from "./en-US.interviewVoice";
 /** Company interview notes block on the interview page (issue #29D). */
 import interviewKnowledge from "./en-US.interviewKnowledge";
+/** Job source (JSON API collection) view. */
+import jobsSource from "./en-US.jobsSource";
 
 const enUS = {
   ...core,
@@ -402,6 +404,8 @@ const enUS = {
   ...interviewKnowledge,
   /** External resume editing and version history (issue #5). */
   ...externalEdit,
+  /** Job source (JSON API collection) view. */
+  ...jobsSource,
 } as const satisfies Record<keyof ZhCNMessages, string>;
 
 export default enUS;

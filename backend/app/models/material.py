@@ -79,6 +79,12 @@ class CandidateJob(Base):
     # 原始岗位链接：既用于**与正式岗位双向去重**（同一链接不再重复采集），
     # 也是"回原站看这条岗位"的入口。
     source_url: Mapped[str] = mapped_column(String(512), default="", server_default="")
+    # 来源内的稳定唯一键（0038）：如 "iguopin:218368187715028634"。JSON 接口采集时
+    # 用来**精确去重**——比"标题+公司+链接"更稳（翻页/换筛选组合时同一条会既重复出现，
+    # 标题也可能因空格标点差异漏判）。空串 = 非接口采集（手动/CSV/HTML 采集）不提供。
+    external_id: Mapped[str] = mapped_column(
+        String(128), default="", server_default="", index=True
+    )
     # 采集带回来的 JD 正文与任职要求。**必须与 ``raw_text`` 分开存**：``raw_text`` 是
     # "粘贴进来的原始文本"（手动链路用），而采集已经在服务端把两者按小标题切分好了——
     # 塞进 raw_text 会把这份结构丢掉，导入岗位时又变回"描述与要求混在一起"。

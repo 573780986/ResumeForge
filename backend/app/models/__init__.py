@@ -133,6 +133,7 @@ from .job_preference import (
     JobPreference,
 )
 from .job_seen import JobSeen
+from .job_source import JobSource
 from .knowledge_entry import KnowledgeEntry
 from .llm_usage import LLMUsageRecord
 from .material import MATERIAL_CATEGORIES, CandidateJob, Material
@@ -272,6 +273,8 @@ __all__ = [
     "JobMatchBatch",
     # 15A/15B 岗位采样流水（0012）：一次采集一条，见 models/job_seen.py。
     "JobSeen",
+    # JSON 接口岗位来源（0038）：一个用户保存的「请求链接」= 一行。
+    "JobSource",
     # T10 求职偏好档（0008）：状态 / 来源 / 值形态三轴常量 + 模型。
     "JobPreference",
     "PREF_STATES",

@@ -362,3 +362,70 @@ export interface JobAnalysisResult {
   requirements: JobRequirementAnalysis[];
   advice: JobSearchAdvice[];
 }
+
+// ── 岗位来源（JSON 接口采集）：保存的「请求链接」与采集结果 ─────────────
+
+/** 一个可选适配器（来源类型下拉用）：kind 是后端注册表里的标识，label 是展示名。 */
+export interface JobSourceAdapter {
+  kind: string;
+  label: string;
+}
+
+/** 二次采集的结果账目（与后端 JobSourceCollectOut 对齐）。 */
+export interface JobSourceCollectResult {
+  source_id: number;
+  /** 本次翻了接口返回的总条数。 */
+  total: number;
+  /** 落进备选岗位的新条数。 */
+  staged: number;
+  /** 已存在（含已删除候选 / 已导入岗位）而跳过的条数。 */
+  duplicate: number;
+  /** 缺标题等不可用而跳过的条数。 */
+  skipped: number;
+  /** 实际翻了几页。 */
+  pages: number;
+  failed: boolean;
+  error: string | null;
+}
+
+/** 保存的岗位来源（后端 JobSourceOut 对齐）。 */
+export interface JobSourceRecord {
+  id: number;
+  name: string;
+  kind: string;
+  request_url: string;
+  request_method: "POST" | "GET";
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
+  filters: Record<string, unknown>;
+  auto_enabled: boolean;
+  last_run_at: string | null;
+  last_result: JobSourceCollectResult | Record<string, never> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 新建/编辑来源的入参（与后端 JobSourceInput 对齐）。 */
+export interface JobSourceInput {
+  name: string;
+  kind: string;
+  request_url?: string;
+  request_method?: "POST" | "GET";
+  headers?: Record<string, string>;
+  body?: Record<string, unknown>;
+  filters?: Record<string, unknown>;
+  auto_enabled?: boolean;
+}
+
+/** 自动采集检查里单个来源的结果。 */
+export interface AutoCollectSourceResult {
+  source_id: number;
+  staged: number;
+  duplicate: number;
+  failed: boolean;
+  error: string | null;
+}
+
+export interface AutoCollectOut {
+  collected: AutoCollectSourceResult[];
+}

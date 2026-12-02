@@ -308,6 +308,8 @@ class CandidateJobOut(BaseModel):
     source: str
     # 原始岗位链接：界面用它显示"回原站看"，也让用户看得出这条是从哪来的。
     source_url: str = ""
+    # 来源内的稳定唯一键（接口采集才有；手动/CSV 为空）。
+    external_id: str = ""
     # 产生这条候选的采集批次；为空表示不是采集来的。
     collect_task_id: int | None = None
     status: Literal["pending", "imported"]

@@ -46,6 +46,7 @@ def find_by_job_identity(
     company: str = "",
     source_url: str = "",
     skip_deleted: bool = False,
+    external_id: str = "",
 ):
     """按"同一投递链接，或同一公司下的同名岗位"在 ``model`` 表里找已存在的记录。
 
@@ -63,9 +64,17 @@ def find_by_job_identity(
     - 暂存区（``CandidateJob``）：必须不算。删掉一条候选正是让它从待办里消失，
       若它继续算"已存在"，这条岗位就再也采集不回来了（用户看不到它、也没法恢复成候选）。
     """
+    external = (external_id or "").strip()
     url = (source_url or "").strip()
     name = (title or "").strip()
     employer = (company or "").strip()
+
+    # external_id 精确去重最优先：接口给的稳定唯一键比"链接/标题+公司"都可靠。仅在
+    # 表上确有 ``external_id`` 列时启用（岗位广场表没有该列，传了也忽略）。
+    if external and hasattr(model, "external_id"):
+        hit = db.query(model).filter(model.external_id == external).first()
+        if hit is not None:
+            return hit
 
     def _query():
         query = db.query(model)

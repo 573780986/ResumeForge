@@ -42,6 +42,7 @@ import HelpModeBadge from "../help-mode/HelpModeBadge";
 import { toggleHelpMode } from "../help-mode/helpModeStore";
 import { triggerJobCreate } from "../shortcuts/runtimeTargets";
 import { useAppShortcuts } from "../shortcuts/useAppShortcuts";
+import { useAutoCollectJobSources } from "../jobs/candidate/useAutoCollectJobSources";
 import TouTouAssistantCard from "../tou-tou/TouTouAssistantCard";
 import TouTouClipboardCard from "../tou-tou/TouTouClipboardCard";
 import TouTouOrb from "../tou-tou/TouTouOrb";
@@ -133,6 +134,8 @@ export default function AppShell() {
   useShortcut("showHints", () => toggleHelpMode());
   useShortcut("newJob", () => location.pathname === "/jobs" && triggerJobCreate());
   useAppShortcuts(() => setFloatingAssistantOpen(true));
+  // 启动时做一次岗位来源自动采集检查（后端按 24h 判定，桌面应用无常驻调度器）。
+  useAutoCollectJobSources();
   // 公告条唯一的真实来源（更新可用 / 安装包已下载）；失败静默，不留痕。
   useUpdateAnnouncement();
   const { hiddenKeys } = useNavigationVisibility();

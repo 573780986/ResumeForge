@@ -49,6 +49,7 @@ from .api import (
     job_favorites,
     job_import_url,
     job_match,
+    job_sources,
     job_preferences,
     jobs,
     jobs_analysis,
@@ -172,6 +173,8 @@ ROUTERS = (
     ocr.router,
     knowledge.router,
     candidate_jobs.router,
+    # T-岗位来源（0038）：/api/job-sources 独立前缀，不与其他前缀抢路径。
+    job_sources.router,
     claims.router,
     drill.router,
     # 历史路由必须排在 interview.router 之前：它用 /question-banks、/reviews 字面量段，

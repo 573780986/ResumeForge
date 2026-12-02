@@ -215,6 +215,9 @@ const userGuide = {
   "userGuide.workflow.step1.point33.lead": "What was filled",
   "userGuide.workflow.step1.point33.text":
     "“Fill records” at the bottom keeps the time, page, field, value, result and snapshot of every fill, **stored on this machine only**. Switching page or closing the dedicated browser keeps the current draft; come back to the Web form page to continue, and only “Finish this fill” clears it.",
+  "userGuide.workflow.step1.point34.lead": "API collect",
+  "userGuide.workflow.step1.point34.text":
+    "Save a recruitment API as a “source” and click “Collect”. **Collected or deleted jobs never come back.** Turn on auto-collect to collect once a day.",
   "userGuide.workflow.step1.actionLabel": "Go to the Job board",
   // ── Step 2 · Track each application (workflowSteps.ts) ──
   "userGuide.workflow.step2.title": "Track each application",

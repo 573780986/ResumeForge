@@ -210,6 +210,8 @@ import enumsTracker from "./zh-CN.enumsTracker";
 import interviewVoice from "./zh-CN.interviewVoice";
 /** 面试页「这家公司面经 N 条」（#29D）。 */
 import interviewKnowledge from "./zh-CN.interviewKnowledge";
+/** 岗位来源（JSON 接口采集）视图。 */
+import jobsSource from "./zh-CN.jobsSource";
 
 const namespaces = {
   /** 简历制作台（2026-10-23）。 */
@@ -476,6 +478,8 @@ const namespaces = {
   ...interviewKnowledge,
   /** 外部简历的编辑页与历史版本（#5）。放最后展开：新增命名空间，不与既有 key 重名。 */
   ...externalEdit,
+  /** 岗位来源（JSON 接口采集）视图。 */
+  ...jobsSource,
 } as const;
 
 export default namespaces;

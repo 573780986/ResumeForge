@@ -122,7 +122,9 @@ def import_candidates(db: Session, candidate_ids: list[int]) -> dict:
                 status=JOB_STATUS_OPEN,
                 recognition_source=(
                     RECOGNITION_SOURCE_COLLECT
-                    if candidate.collect_task_id or candidate.source == RECOGNITION_SOURCE_OFFICIAL
+                    if candidate.collect_task_id
+                    or candidate.external_id
+                    or candidate.source == RECOGNITION_SOURCE_OFFICIAL
                     else RECOGNITION_SOURCE_MANUAL
                 ),
             ),
