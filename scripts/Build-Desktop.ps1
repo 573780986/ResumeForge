@@ -418,4 +418,24 @@ if ($Target -eq "win") {
     if (Test-Path -LiteralPath $setupPath) {
         Publish-InstallerArtifact -SourcePath $setupPath -PublishDirectory $PublishDirectory | Out-Null
     }
+
+    # Portable single-file exe (win.target includes "portable"): a second, no-install
+    # artifact. Same treatment as the installer -- checksum sidecar (LF, sha256sum
+    # format) written AFTER signing, then published out of the repo with the same
+    # Low-integrity refusal. Signing rewrites the exe, so hash it here, after the
+    # signing step above. The portable exe is a separate file: sign it too before
+    # hashing so an unsigned copy never ships.
+    $portablePath = Join-Path $desktopDir "out\ResumeForge-Portable-$version.exe"
+    if (Test-Path -LiteralPath $portablePath) {
+        if ($certConfigured -and (Test-Path $signScript)) {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $signScript -InstallerPath $portablePath
+            if ($LASTEXITCODE -ne 0) { throw "Sign-Windows.ps1 (portable) failed with $LASTEXITCODE" }
+        }
+        $portableSha = (Get-FileHash $portablePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        [System.IO.File]::WriteAllText("$portablePath.sha256", "$portableSha  $(Split-Path -Leaf $portablePath)`n", [System.Text.Encoding]::ASCII)
+        Write-Host "portable sha256 ($(Split-Path -Leaf $portablePath)): $portableSha"
+        Publish-InstallerArtifact -SourcePath $portablePath -PublishDirectory $PublishDirectory | Out-Null
+    } else {
+        Write-Warning "portable artifact not found (was 'portable' dropped from win.target?): $portablePath"
+    }
 }

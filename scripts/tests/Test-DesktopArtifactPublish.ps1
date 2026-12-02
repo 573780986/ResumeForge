@@ -87,11 +87,24 @@ Assert-GuardTest ($publishIndex -gt $winBranchIndex) "Publishing must stay insid
 # 这正是本文件存在之前 desktop\out 里的真实状态（侧车 22:55 写、exe 02:08 重建）。
 Assert-GuardTest ($sidecarIndex -ge 0) "Build-Desktop.ps1 must still write the .sha256 sidecar; the ordering assertion has no anchor."
 Assert-GuardTest ($sidecarIndex -gt $signIndex) "The .sha256 sidecar must be written AFTER signing, from a hash of the final file; otherwise it records the pre-signing digest and the updater rejects the download."
-$sidecarWrites = [regex]::Matches($content, 'WriteAllText\("\$setupPath\.sha256"').Count
-Assert-GuardTest ($sidecarWrites -eq 1) "The sidecar must be hashed and written exactly once (found $sidecarWrites writes); a second write can leave a stale digest behind."
-# 只数 WriteAllText 会漏掉"换一种 API 又写了一遍"：任何写 API 落到 .sha256 路径上都算。
-$sidecarWriteApis = [regex]::Matches($content, '(WriteAllText|Set-Content|Add-Content|Out-File)[^\n]*\.sha256').Count
-Assert-GuardTest ($sidecarWriteApis -eq 1) "Exactly one statement may write a .sha256 path (found $sidecarWriteApis); a second writer (Set-Content/Out-File alike) reintroduces the stale-digest defect."
+# 逐产物核对写入者（现在有两个产物：安装版 $setupPath 与便携版 $portablePath）。
+# 任何写 API 落到某产物 .sha256 路径上都算，每个产物路径**恰好一个**写入者。
+# 只按全局数 1 会误伤便携版（那是另一个独立产物）；按产物分别计数既保留"同一产物不许
+# 写两遍"的原意，又允许新增独立产物。
+$artifactPaths = @('$setupPath', '$portablePath')
+foreach ($artifactPath in $artifactPaths) {
+    $escaped = [regex]::Escape($artifactPath)
+    $writes = [regex]::Matches($content, "(WriteAllText|Set-Content|Add-Content|Out-File)[^\n]*$escaped\.sha256").Count
+    Assert-GuardTest ($writes -eq 1) "Artifact '$artifactPath' must have exactly one .sha256 writer (found $writes); a second writer reintroduces the stale-digest defect."
+}
+# 便携版旁文件必须在"给便携版签名"之后写（密钥配置存在时会单独签它），且便携版的
+# 发布必须在其旁文件之后。
+$portableSignMatch = [regex]::Match($content, '& powershell[^\n]*-File \$signScript -InstallerPath \$portablePath')
+$portableSidecarIndex = $content.IndexOf('WriteAllText("$portablePath.sha256"')
+if ($portableSignMatch.Success) {
+    Assert-GuardTest ($portableSidecarIndex -gt $portableSignMatch.Index) "The portable .sha256 sidecar must be written AFTER signing the portable exe."
+}
+Assert-GuardTest ($content.IndexOf('Publish-InstallerArtifact -SourcePath $portablePath') -gt $portableSidecarIndex) "The portable exe must be published after its sidecar is written."
 Assert-GuardTest ($publishIndex -gt $sidecarIndex) "Publishing must run after the sidecar is written, so the pair it copies is already consistent."
 
 # 摘要必须从**签名后**的文件算出来。只上提 `Get-FileHash` 那一行、把 `WriteAllText` 留在

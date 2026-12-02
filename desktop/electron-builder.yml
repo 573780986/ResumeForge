@@ -3,7 +3,7 @@
 # The shell is packaged separately from the backend: `scripts/Build-Desktop.ps1`
 # assembles desktop/payload (backend + frontend/dist + scripts + branding) and
 # moves it into resources/payload at install time via extraResources. Targets:
-#   win  -> nsis (installer, primary) + dir (portable zip injection)
+#   win  -> nsis (installer, primary) + portable (single-file, no install) + dir
 #   mac  -> dmg (primary) + dir (zip injection)
 #   linux-> AppImage (single-file, download-and-run; no deb/rpm this round — see
 #           the note above the `linux:` block)
@@ -127,6 +127,10 @@ files:
   - lib/backend-logs.js
   # Stop/kill decisions (identity re-verification) used by backend-manager.js.
   - lib/backend-stop.js
+  # 固定后端端口与冲突裁决（resolveBackendPort / PortConflictError / findFreePort）。
+  # backend-manager.js 与 main.js 顶层 require 它，漏打包安装版即 MODULE_NOT_FOUND
+  # （scripts/check-asar-deps.js 会拦）。
+  - lib/backend-port.js
   # A1（2026-11-22）：端口还通时的反查与补杀。backend-stop.js 顶层 require 这两个文件，
   # 漏打包 = 安装版一停止后端就 MODULE_NOT_FOUND（scripts/check-asar-deps.js 会拦）。
   - lib/port-listener.js
@@ -178,7 +182,16 @@ win:
   icon: icon.png
   target:
     - nsis
+    - portable
     - dir
+
+# 便携版（单文件、免安装）：下载即双击运行，不写注册表、不建快捷方式，也不走
+# NSIS 安装/卸载流程。运维/临时机器上最省事，也避免"卸载器把安装目录整体删掉"。
+# 数据仍按 ADR-0004 落在 %APPDATA%\ResumeForge\data（由壳注入 RF_DATA_DIR），
+# 与安装版共用一份用户目录——所以两者可以并存、也能互相接手同一份数据。
+# 端口同样固定 8005，冲突时与安装版一致弹窗「换端口继续 / 退出」。
+portable:
+  artifactName: ResumeForge-Portable-${version}.${ext}
 
 nsis:
   # 辅助向导（非一键安装）：用户可以自主选择安装位置（维护者要求——一键直装让想

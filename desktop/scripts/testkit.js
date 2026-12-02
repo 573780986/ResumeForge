@@ -51,6 +51,19 @@ function hashAll(rootDir) {
 
 const IS_WIN = process.platform === "win32";
 
+
+// 测试用 ./backend-manager 模块替身：main.js 会解构 BackendManager 与
+// startWithPortConflictFallback（端口冲突路径），stub 必须两个都导出。
+function makeBackendManagerModule(BackendManagerStub) {
+  class PortConflictError extends Error {
+    constructor(port) { super("port conflict"); this.code = "PORT_CONFLICT"; this.port = port; }
+  }
+  return {
+    BackendManager: BackendManagerStub,
+    PortConflictError,
+    startWithPortConflictFallback: (backend, onStage) => backend.start(onStage),
+  };
+}
 module.exports = {
   IS_WIN,
   assert,
@@ -60,4 +73,5 @@ module.exports = {
   relInventory,
   sha256,
   writeRel,
+  makeBackendManagerModule,
 };

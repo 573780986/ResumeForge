@@ -32,6 +32,12 @@ const {
   runtimeMarkerDigest,
   isRuntimeMarkerValid,
 } = require("../backend-manager");
+const {
+  PortConflictError,
+  FIXED_BACKEND_PORT,
+  resolveBackendPort,
+  startWithPortConflictFallback,
+} = require("../lib/backend-port");
 
 const { makeTempRoot, flush } = require("./testkit");
 
@@ -334,4 +340,132 @@ test("rotateLogFile keeps the backend log bounded (single .old generation)", () 
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+
+// --- 7. fixed backend port resolution ------------------------------------------
+
+test("FIXED_BACKEND_PORT matches the console launcher's default (8005)", () => {
+  assert.strictEqual(FIXED_BACKEND_PORT, 8005,
+    "the desktop shell must bind the same port start.cmd uses, so localStorage origin stays stable");
+});
+
+test("resolveBackendPort uses the fixed port when it is free", async () => {
+  const root = makeTempRoot("port-free");
+  try {
+    const manager = makeManager(root);
+    manager.isPortFree = async (p) => p === FIXED_BACKEND_PORT;
+    manager.isHealthy = async () => false;
+    const port = await resolveBackendPort(manager, () => {});
+    assert.strictEqual(port, FIXED_BACKEND_PORT);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveBackendPort reuses the port when a healthy backend already answers", async () => {
+  const root = makeTempRoot("port-healthy");
+  try {
+    const manager = makeManager(root);
+    manager.isPortFree = async () => false; // occupied
+    manager.isHealthy = async () => true; // but it is ours and alive
+    const port = await resolveBackendPort(manager, () => {});
+    assert.strictEqual(port, FIXED_BACKEND_PORT);
+    assert.strictEqual(manager.url, `http://127.0.0.1:${FIXED_BACKEND_PORT}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveBackendPort stops a stale own backend then reuses the port", async () => {
+  const root = makeTempRoot("port-stale");
+  try {
+    const manager = makeManager(root, {
+      verifyProcessFn: async () => ({ status: "verified" }),
+    });
+    let freeNow = false;
+    manager.isPortFree = async () => freeNow;
+    manager.isHealthy = async () => false; // occupied but unhealthy
+    // A pid record exists (looks like our own leftover backend).
+    fs.mkdirSync(path.join(root, "runtime"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "runtime", "backend.json"),
+      JSON.stringify({ process_id: 999, started_at: "2026-10-13T00:00:00Z" }),
+    );
+    let stopped = 0;
+    manager.stop = async () => {
+      stopped += 1;
+      freeNow = true; // after killing it, the port frees up
+      return { ok: true };
+    };
+    const port = await resolveBackendPort(manager, () => {});
+    assert.strictEqual(stopped, 1, "the stale own backend must be stopped once");
+    assert.strictEqual(port, FIXED_BACKEND_PORT);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveBackendPort throws PortConflictError when a foreign program owns the port", async () => {
+  const root = makeTempRoot("port-foreign");
+  try {
+    const manager = makeManager(root, {
+      verifyProcessFn: async () => ({ status: "mismatch" }),
+    });
+    manager.isPortFree = async () => false; // occupied
+    manager.isHealthy = async () => false; // not a working backend
+    // A pid record exists but its command does NOT match -> not ours.
+    fs.mkdirSync(path.join(root, "runtime"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "runtime", "backend.json"),
+      JSON.stringify({ process_id: 999, started_at: "2026-10-13T00:00:00Z" }),
+    );
+    let stopped = 0;
+    manager.stop = async () => {
+      stopped += 1;
+      return { ok: true };
+    };
+    await assert.rejects(
+      () => resolveBackendPort(manager, () => {}),
+      (err) => err instanceof PortConflictError && err.code === "PORT_CONFLICT" && err.port === FIXED_BACKEND_PORT,
+    );
+    assert.strictEqual(stopped, 0, "a foreign program must never be stopped");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("startWithPortConflictFallback retries on a free port when the user continues", async () => {
+  const ports = [];
+  const backend = {
+    start: async (onStage, opts) => {
+      ports.push(opts && opts.port != null ? opts.port : FIXED_BACKEND_PORT);
+      if (!opts) throw new PortConflictError(FIXED_BACKEND_PORT);
+      return `http://127.0.0.1:${opts.port}`;
+    },
+  };
+  const url = await startWithPortConflictFallback(backend, () => {}, {
+    confirmPortConflict: async () => true,
+    findFreePortFn: async () => 9123,
+    quit: () => { throw new Error("quit must not be called"); },
+  });
+  assert.strictEqual(url, "http://127.0.0.1:9123");
+  assert.deepStrictEqual(ports, [FIXED_BACKEND_PORT, 9123]);
+});
+
+test("startWithPortConflictFallback quits (never settles) when the user chooses exit", async () => {
+  let quitCalled = 0;
+  const backend = {
+    start: async () => { throw new PortConflictError(FIXED_BACKEND_PORT); },
+  };
+  // The returned promise never settles on the quit path; race it with a sentinel.
+  const result = await Promise.race([
+    startWithPortConflictFallback(backend, () => {}, {
+      confirmPortConflict: async () => false,
+      quit: () => { quitCalled += 1; },
+    }),
+    new Promise((resolve) => setTimeout(() => resolve("pending"), 30)),
+  ]);
+  assert.strictEqual(quitCalled, 1, "choosing exit must quit the app");
+  assert.strictEqual(result, "pending", "the quit path must not resolve/continue startup");
 });

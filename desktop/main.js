@@ -21,7 +21,7 @@
 
 const { app, BrowserWindow, Notification, Tray, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell, systemPreferences } = require("electron");
 const path = require("path");
-const { BackendManager } = require("./backend-manager");
+const { BackendManager, startWithPortConflictFallback } = require("./backend-manager");
 const { createShellLogging, announceDegradedOnReady } = require("./lib/preflight");
 const { linuxRuntimeDir, resolveLogDir } = require("./lib/shell-paths");
 const { clampToWorkArea, createWindowStateStore, initialBounds } = require("./lib/window-state");
@@ -309,7 +309,7 @@ function handleUnexpectedExit(info) {
 }
 
 async function startBackend() {
-  const url = await backend.start((stage) => sendStage(stage));
+  const url = await startWithPortConflictFallback(backend, sendStage, { confirmPortConflict: (p) => shellDialogs.confirmPortConflict(p), quit: () => app.quit(), log: logLine });
   // 切界面前补足启动页最短可见时长：服务就绪得再快，也不能把开场动画切成闪一下。
   await splashClock.hold();
   // P1-1 方案 3（主进程兜底）：加载完成后确认 React 真的渲染出了 32px 标题栏；缺了就补

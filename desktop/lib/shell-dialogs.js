@@ -92,7 +92,38 @@ function createShellDialogs(deps) {
     );
   }
 
-  return { confirmDataMigration, confirmFreshStart, reportCrashBudgetExhausted };
+  /**
+   * 固定端口被别的程序占用：与 start.cmd 的命令行提示同一语义，改成原生对话框。
+   * 两个按钮都以"能继续用"为导向：换端口继续 / 退出。
+   *
+   * @param {number} port 被占用的端口
+   * @returns {Promise<boolean>} true = 换个端口继续；false = 退出
+   */
+  function confirmPortConflict(port) {
+    const locale = getLocale();
+    return dialog
+      .showMessageBox({
+        type: "warning",
+        title: t(locale, "app.name"),
+        message: t(locale, "portConflict.title", { port }),
+        detail: t(locale, "portConflict.detail", { port }),
+        buttons: [
+          t(locale, "portConflict.button.changePort"),
+          t(locale, "portConflict.button.quit"),
+        ],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      })
+      .then(({ response }) => response === 0);
+  }
+
+  return {
+    confirmDataMigration,
+    confirmFreshStart,
+    reportCrashBudgetExhausted,
+    confirmPortConflict,
+  };
 }
 
 module.exports = { createShellDialogs };

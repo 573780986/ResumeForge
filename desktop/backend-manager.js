@@ -44,6 +44,7 @@ const {
   runtimeMarkerPath,
   runtimeMatchesManifest,
 } = require("./lib/backend-runtime");
+const { resolveBackendPort } = require("./lib/backend-port");
 
 const HEALTH_TIMEOUT_MS = 90_000;
 const HEALTH_POLL_INTERVAL_MS = 300;
@@ -55,17 +56,6 @@ const HEALTH_POLL_INTERVAL_MS = 300;
 // reporting the stop as unconfirmed.
 const EXIT_CONFIRM_TIMEOUT_MS = 5000;
 
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
-}
 
 // --- runtime marker versioning (audit PR-05) -----------------------------------
 
@@ -315,12 +305,14 @@ class BackendManager {
     return this.spawnChild(pythonPath, args, env);
   }
 
-  async start(onStage) {
+  async start(onStage, { port: forcedPort } = {}) {
     // A fresh launch supersedes an earlier stop (crash-restart path).
     this.stopped = false;
     this.lastStop = null;
     await this.prepareRuntime(onStage);
-    const port = await findFreePort();
+    // forcedPort：用户在「端口冲突」弹窗里选了「换个端口继续」，由调用方传一个
+    // 已确认空闲的端口（通常是 findFreePort 挑的随机端口）。没传则走固定端口裁决。
+    const port = forcedPort != null ? forcedPort : await resolveBackendPort(this, onStage);
     // 日志初始化绝不能让 start() 抛错：安装目录只读是正常形态，不是启动失败。
     this.openLog(`desktop launch ${new Date().toISOString()} port=${port}`);
 
@@ -489,8 +481,16 @@ class BackendManager {
   }
 }
 
+const backendPort = require("./lib/backend-port");
+
 module.exports = {
   BackendManager,
+  // 固定端口与冲突判据已下沉到 lib/backend-port.js；re-export 保持既有 import 路径
+  // （main.js 取 PortConflictError / findFreePort，用例取 FIXED_BACKEND_PORT）。
+  PortConflictError: backendPort.PortConflictError,
+  FIXED_BACKEND_PORT: backendPort.FIXED_BACKEND_PORT,
+  findFreePort: backendPort.findFreePort,
+  startWithPortConflictFallback: backendPort.startWithPortConflictFallback,
   // 后端 env 构造已下沉到 lib/backend-env.js；re-export 保持既有 import 路径
   // （用例与 main.js 都从本模块取 buildBackendEnv）。
   buildBackendEnv,

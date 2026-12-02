@@ -144,6 +144,13 @@ const messages = Object.freeze({
       "{message}\n\n「创建全新数据库」会删除上一次迁移的标记并在新位置新建一份空数据库。",
     "migration.recovery.button.quit": "退出（先去恢复备份）",
     "migration.recovery.button.createFresh": "创建全新数据库",
+    "portConflict.title": "端口被占用",
+    "portConflict.detail":
+      "端口 {port} 已被别的程序占用，那不是简历通自己的后端，所以不会去动它。\n\n" +
+      "「换端口继续」会改用另一个空闲端口启动，本次仍可正常使用；" +
+      "「退出」则关闭应用，你可以先关掉占用该端口的程序再重新打开。",
+    "portConflict.button.changePort": "换端口继续",
+    "portConflict.button.quit": "退出",
     "migration.inconsistent.message":
       "数据目录「{dataDir}」里没有数据库文件，但上一次迁移的标记仍在。\n\n" +
       "应用不会自动新建一份空数据库盖在它上面。请先恢复备份（设置 → 数据 → 导入备份），" +
@@ -284,6 +291,14 @@ const messages = Object.freeze({
       "and creates an empty database in the new location.",
     "migration.recovery.button.quit": "Quit (restore a backup first)",
     "migration.recovery.button.createFresh": "Create a new database",
+    "portConflict.title": "Port in use",
+    "portConflict.detail":
+      "Port {port} is already used by another program. It is not ResumeForge's own backend, " +
+      "so the app will not touch it.\n\n" +
+      "\"Change port and continue\" starts on another free port so you can keep using the app; " +
+      "\"Quit\" closes the app so you can free the port and reopen it.",
+    "portConflict.button.changePort": "Change port and continue",
+    "portConflict.button.quit": "Quit",
     "migration.inconsistent.message":
       "The data folder \"{dataDir}\" has no database file, but the marker from the previous migration is still there.\n\n" +
       "The app will not create an empty database over it. Restore a backup first " +

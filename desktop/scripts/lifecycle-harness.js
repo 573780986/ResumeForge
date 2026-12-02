@@ -19,6 +19,7 @@ const { EventEmitter } = require("node:events");
 
 const REPO_DESKTOP = path.join(__dirname, "..");
 const { createNotificationStub, installNotificationAppStubs, installNotificationWindowBehavior } = require("./notification-harness");
+const { makeBackendManagerModule } = require("./testkit");
 
 // A deferred promise the tests resolve manually to control when "the backend
 // finished stopping" happens.
@@ -441,7 +442,7 @@ function loadMain(options = {}) {
         };
       }
       if (spec === "./backend-manager") {
-        return { BackendManager: BackendManagerStub };
+        return makeBackendManagerModule(BackendManagerStub);
       }
       if (spec === "./print") {
         // R1：打印通道与生命周期无关，只保证主进程能加载。
