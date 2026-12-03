@@ -63,6 +63,12 @@ const assistantComposer = {
   "assistantComposer.queue.label": "{count} queued",
   "assistantComposer.queue.full": "Up to {count} messages can queue; wait for one to send",
   "assistantComposer.queue.textOnly": "Only text can be queued while generating; wait to add files",
+  "assistantComposer.notConfigured.title": "No model configured yet — can't send",
+  "assistantComposer.notConfigured.desc":
+    "Set the model URL and model name in Settings first; your message stays here and can be re-sent after.",
+  "assistantComposer.notConfigured.action": "Configure",
+  "assistantComposer.notConfigured.hint":
+    "No model configured yet. Set it up in Settings, then re-send.",
   "assistantComposer.queue.paused": "paused",
   "assistantComposer.queue.resume": "Send queued",
   "assistantComposer.queue.editAria": "Move queued message “{text}” back to the input",

@@ -39,6 +39,21 @@ describe("assistantQueueStore", () => {
 });
 
 describe("useAssistantQueuedSend", () => {
+  it("canSend 返回 false（如未配置大模型）时不发送、不清空输入", () => {
+    const props = options({ sending: false, canSend: () => false });
+    const { result } = renderHook(() => useAssistantQueuedSend(props));
+    act(() => result.current.submit());
+    expect(props.send).not.toHaveBeenCalled();
+    expect(props.clearContent).not.toHaveBeenCalled();
+  });
+
+  it("canSend 返回 true 时正常发送", () => {
+    const props = options({ sending: false, canSend: () => true });
+    const { result } = renderHook(() => useAssistantQueuedSend(props));
+    act(() => result.current.submit());
+    expect(props.send).toHaveBeenCalledTimes(1);
+  });
+
   it("生成中提交只入队并清空输入；流结束后自动发队首", async () => {
     const props = options();
     const { result, rerender } = renderHook(

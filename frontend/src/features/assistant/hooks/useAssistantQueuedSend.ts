@@ -31,6 +31,11 @@ interface Options {
   stop: () => void;
   clearContent: () => void;
   notify: (text: string) => void;
+  /**
+   * 发送前闸门：返回 false 时**不发送、不清空输入**（用于"未配置大模型"这类硬拦截）。
+   * 返回 true 才继续。缺省视为放行。
+   */
+  canSend?: () => boolean;
 }
 
 export function useAssistantQueuedSend({
@@ -42,6 +47,7 @@ export function useAssistantQueuedSend({
   stop,
   clearContent,
   notify,
+  canSend,
 }: Options) {
   const allQueue = useSyncExternalStore(subscribeAssistantQueue, getAssistantQueue);
   // UI 只展示当前会话的待发消息；别的会话的队列留着，切回去再发，不能串台也不能丢。
@@ -90,9 +96,11 @@ export function useAssistantQueuedSend({
         return;
       }
       if (!text && attachmentsCount === 0) return;
+      // 硬闸门：未配置大模型时不发、不清输入——把用户原话留在框里。
+      if (canSend && !canSend()) return;
       send(body, clearContent, refs);
     },
-    [sending, content, attachmentsCount, conversationId, send, clearContent, notify],
+    [sending, content, attachmentsCount, conversationId, send, clearContent, notify, canSend],
   );
 
   const interruptAndSend = useCallback(

@@ -124,6 +124,12 @@ export interface RegenerateStreamTarget {
 
 export interface SendAssistantStreamOptions extends AssistantStreamInstance {
   createConversation: () => Promise<number | null>;
+  /**
+   * 发送失败（未配置 / 网络 / 4xx 等非用户主动停止）时把用户原话回填进输入框，
+   * 避免"打了半天的 prompt 一发送就没了"。只在失败时调用，成功路径不碰输入框。
+   * 新对话（懒建会话）已建出的空会话由页面侧在失败后清理。
+   */
+  restoreContent?: (text: string) => void;
   clearAttachments: () => void;
   attachmentReadsRef: RefObject<number>;
   attachmentsRef: RefObject<PendingAttachment[]>;
@@ -396,6 +402,9 @@ export async function sendAssistantStreamMessage(
       patchAssistantStream({
         streamError: error instanceof Error ? error.message : t("assistantHooks.stream.error.send"),
       });
+      // 请求根本没被接受（未配置大模型 / 网络 / 4xx 等）：把用户原话回填进输入框，
+      // 不让人白打一遍。重新生成没有"输入框"，不需要回填。
+      if (!regenerate && trimmedText) options.restoreContent?.(trimmedText);
       options.setTouTouStatus("error");
     }
   } finally {

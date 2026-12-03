@@ -446,3 +446,23 @@ describe("AssistantComposer 打开即聚焦", () => {
     expect(document.activeElement).not.toBe(textarea());
   });
 });
+
+describe("AssistantComposer 未配置大模型提示", () => {
+  it("llmConfigured === false 时显示提示与「去配置」按钮，点击触发回调", () => {
+    const onConfigureModel = vi.fn();
+    renderComposer({ llmConfigured: false, onConfigureModel });
+    expect(screen.getByText(t("assistantComposer.notConfigured.title"))).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: t("assistantComposer.notConfigured.action") }),
+    );
+    expect(onConfigureModel).toHaveBeenCalledTimes(1);
+  });
+
+  it("llmConfigured === true 或 null 时不显示提示", () => {
+    const { unmount } = renderComposer({ llmConfigured: true });
+    expect(screen.queryByText(t("assistantComposer.notConfigured.title"))).toBeNull();
+    unmount();
+    renderComposer({ llmConfigured: null });
+    expect(screen.queryByText(t("assistantComposer.notConfigured.title"))).toBeNull();
+  });
+});

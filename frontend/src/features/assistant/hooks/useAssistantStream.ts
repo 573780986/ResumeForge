@@ -32,6 +32,8 @@ interface Options {
   reloadConversations: () => Promise<unknown>;
   loadDetail: (id: number) => Promise<void>;
   createConversation: () => Promise<number | null>;
+  /** 发送失败时回填输入框（见 store 的 restoreContent）。 */
+  restoreContent?: (text: string) => void;
   clearAttachments: () => void;
   attachmentReadsRef: RefObject<number>;
   attachmentsRef: RefObject<PendingAttachment[]>;
@@ -61,6 +63,7 @@ export function useAssistantStream(options: Options) {
     reloadConversations,
     loadDetail,
     createConversation,
+    restoreContent,
     clearAttachments,
     attachmentReadsRef,
     attachmentsRef,
@@ -90,6 +93,7 @@ export function useAssistantStream(options: Options) {
         reloadConversations,
         loadDetail,
         createConversation,
+        restoreContent,
         clearAttachments,
         attachmentReadsRef,
         attachmentsRef,
@@ -116,6 +120,7 @@ export function useAssistantStream(options: Options) {
       clearQuote,
       clearSkills,
       createConversation,
+      restoreContent,
       jobIds,
       loadDetail,
       quotedMessageId,

@@ -21,6 +21,7 @@ import {
   clearConversationFinished,
   markConversationFinished,
   resetFinishedConversationsForTests,
+  abortAssistantStream,
   resetAssistantStreamForTests,
   sendAssistantStreamMessage,
   useFinishedConversations,
@@ -201,6 +202,47 @@ describe("transient context request wiring", () => {
     });
     await sendAssistantStreamMessage("retry", vi.fn(), sendOptions());
     expect(getConversationContextState(CONVERSATION_ID).contextErrors).toBe(0);
+  });
+
+  it("发送被拒（未配置等 4xx）时回填用户原话，不让人白打一遍", async () => {
+    assistantApiMocks.sendAssistantMessage.mockRejectedValueOnce(new Error("尚未配置大模型 API"));
+    const restoreContent = vi.fn();
+    await sendAssistantStreamMessage(
+      "帮我写一段自我介绍",
+      vi.fn(),
+      sendOptions({ restoreContent }),
+    );
+    expect(restoreContent).toHaveBeenCalledWith("帮我写一段自我介绍");
+  });
+
+  it("用户主动停止（signal 已 abort）不触发回填", async () => {
+    assistantApiMocks.sendAssistantMessage.mockImplementationOnce(
+      async (_id, _payload, _onEvent, signal?: AbortSignal) => {
+        // 模拟请求进行中用户点了停止：signal 被 abort，fetch 抛 AbortError。
+        abortAssistantStream();
+        if (signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      },
+    );
+    const restoreContent = vi.fn();
+    await sendAssistantStreamMessage("一句话", vi.fn(), sendOptions({ restoreContent }));
+    expect(restoreContent).not.toHaveBeenCalled();
+  });
+
+  it("成功发送不回填输入框", async () => {
+    assistantApiMocks.sendAssistantMessage.mockImplementationOnce(
+      async (_id, _payload, onEvent) => {
+        onEvent({
+          type: "start",
+          user_message_id: 1,
+          assistant_message_id: 2,
+          conversation_title: "T",
+        });
+        onEvent({ type: "done", message: {} as AssistantMessage });
+      },
+    );
+    const restoreContent = vi.fn();
+    await sendAssistantStreamMessage("正常发送", vi.fn(), sendOptions({ restoreContent }));
+    expect(restoreContent).not.toHaveBeenCalled();
   });
 
   it("a transport failure breaks the consecutive provider-error sequence", async () => {

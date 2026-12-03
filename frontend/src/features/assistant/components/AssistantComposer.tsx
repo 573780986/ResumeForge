@@ -114,6 +114,13 @@ interface Props {
    * `autoFocus` 只在元素首次插入时生效一次，晚挂载就完全落空。
    */
   autoFocusOnMount?: boolean;
+  /**
+   * 大模型是否已配置：`false` 时在输入区上方显示醒目提示（红问号 + 去配置），
+   * 并引导用户先配置再发送。`true`/`null(未知)` 不显示。
+   */
+  llmConfigured?: boolean | null;
+  /** 点「去配置」：跳设置页模型分组。 */
+  onConfigureModel?: () => void;
 }
 
 export default function AssistantComposer({
@@ -155,6 +162,8 @@ export default function AssistantComposer({
   onInterruptAndSend,
   onStop,
   autoFocusOnMount = false,
+  llmConfigured = null,
+  onConfigureModel,
 }: Props) {
   // 本组件用模块级 t()：必须订阅语言变化，否则切语言后输入区不重渲染。
   useLocale();
@@ -253,6 +262,22 @@ export default function AssistantComposer({
       onRejected={(count) => message.warning(t("assistantComposer.toast.rejectedCount", { count }))}
     >
       <div className="assistant-composer">
+        {/* 未配置大模型：发送前就提示（红问号图标 + 去配置），不留空会话、不吞输入。 */}
+        {llmConfigured === false && (
+          <Alert
+            type="warning"
+            showIcon
+            title={t("assistantComposer.notConfigured.title")}
+            description={t("assistantComposer.notConfigured.desc")}
+            action={
+              onConfigureModel ? (
+                <Button size="small" type="primary" onClick={onConfigureModel}>
+                  {t("assistantComposer.notConfigured.action")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
         {/* 关联上下文 chip 行（R06-A）：只在已选时出现，入口在工具栏的 `+` 面板里。 */}
         {!compact && (
           <ContextChips

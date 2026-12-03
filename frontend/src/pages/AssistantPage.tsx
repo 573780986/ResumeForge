@@ -38,6 +38,7 @@ import { useAssistantContextSelection } from "../features/assistant/hooks/useAss
 import { useAssistantHistoryDrawer } from "../features/assistant/hooks/useAssistantHistoryDrawer";
 import { useAssistantUrlBootstrap } from "../features/assistant/hooks/useAssistantUrlBootstrap";
 import { useRestoreStreamingConversation } from "../features/assistant/hooks/useRestoreStreamingConversation";
+import { useAssistantLlmReady } from "../features/assistant/hooks/useAssistantLlmReady";
 import { useAssistantDisplayStream } from "../features/assistant/hooks/useThrottledStreamingText";
 import AssistantSidebarSlot from "./AssistantSidebarSlot";
 import type { AssistantPageProps } from "./assistantPageTypes";
@@ -155,6 +156,8 @@ export default function AssistantPage({
     skillIds: selectedSkillIds,
     skillRefs: selectedSkills,
     clearSkills,
+    // 发送失败（未配置等）时把原话回填输入框，不让人白打一遍。
+    restoreContent: setContent,
   });
   const {
     sending,
@@ -177,6 +180,9 @@ export default function AssistantPage({
     regenerate,
   } = stream;
   const { displayText, displayReasoning } = useAssistantDisplayStream(stream);
+  // 发送前闸门：未配置大模型时拦截，避免清空输入 + 建空会话（见 useAssistantLlmReady）。
+  const llmReady = useAssistantLlmReady();
+  const goConfigureModel = useCallback(() => navigate("/settings?tab=model"), [navigate]);
   const historyMessages = detail?.messages ?? [];
   // #30：编辑用户消息 = 删除该条及之后的消息再重跑；确认后走批量删除 + 原发送链路。
   const editMessage = useAssistantMessageEditing({
@@ -197,6 +203,14 @@ export default function AssistantPage({
     stop,
     clearContent: () => setContent(""),
     notify: (text) => message.warning(text),
+    // 未配置大模型：拦截发送，保留输入 + 提示去配置（configured===false 才拦，null=未知放行）。
+    canSend: () => {
+      if (llmReady.configured === false) {
+        message.warning(t("assistantComposer.notConfigured.hint"));
+        return false;
+      }
+      return true;
+    },
   });
   // 上下文用量（需求 #6）：流式事件优先，切会话时补一次 GET（失败静默）。
   const editQueued = useCallback(
@@ -480,6 +494,8 @@ export default function AssistantPage({
           onSend={queuedSend.submit}
           onInterruptAndSend={queuedSend.interruptAndSend}
           onStop={queuedSend.stopKeepingQueue}
+          llmConfigured={llmReady.configured}
+          onConfigureModel={goConfigureModel}
         />
       </section>
       <AssistantGroupDialog

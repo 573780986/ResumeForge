@@ -59,6 +59,11 @@ const assistantComposer = {
   "assistantComposer.queue.label": "待发 {count} 条",
   "assistantComposer.queue.full": "最多排队 {count} 条，先等一条发完",
   "assistantComposer.queue.textOnly": "生成中只能排队文字，附件请等这轮结束",
+  "assistantComposer.notConfigured.title": "还没配置大模型，暂时发不出去",
+  "assistantComposer.notConfigured.desc":
+    "先在设置里填好模型地址和模型名，配置好之后刚才打的内容可以直接重发。",
+  "assistantComposer.notConfigured.action": "去配置",
+  "assistantComposer.notConfigured.hint": "还没配置大模型，请先到设置里配置，配置好后可重新发送",
   "assistantComposer.queue.paused": "已暂停",
   "assistantComposer.queue.resume": "继续发送",
   "assistantComposer.queue.editAria": "把待发消息「{text}」取回输入框",
