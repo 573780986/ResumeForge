@@ -88,18 +88,53 @@ def _resume_content_for_model(content: dict, budget: int) -> tuple[dict, list[st
     return trimmed, dropped
 
 
-def _job_brief(job: Job) -> dict:
-    return {
-        "id": job.id,
-        "title": job.title,
-        "company": job.company,
-        "location": job.location,
-        "salary": job.salary,
-        "status": job.status,
-        "favorite": job.favorite,
-        "posted_at": job.posted_at,
-        "updated_at": job.updated_at.isoformat() if job.updated_at else None,
+#: 岗位摘要里不该进模型上下文的列：派生/内部事务字段，与"岗位本身是什么"无关。
+#: **这里是"排除项"而不是"白名单"**——`_job_brief` 从 ``JobOut`` 反射全部字段，
+#: 岗位表以后加列（如 ``deadline`` / ``origin_source``）会自动出现在模型可见摘要里，
+#: 不再需要每次加字段回来改这份清单（这正是 2026-12 之前 AI 读不到 ``deadline`` 的根因）。
+_JOB_BRIEF_EXCLUDED_FIELDS = frozenset(
+    {
+        "deleted_at",  # 软删时间戳：已被 ``trash.live_only`` 挡在查询外，不给模型意义
+        "ghost_ignored",  # 用户对本机僵尸提示的忽略标记，与岗位内容无关
+        "analysis_cache",  # AI 解读缓存的内部结构，模型看不到也不需要
+        "note_images",  # base64 图片列表，体积大且对判断无益（笔记正文 note 仍保留）
+        # 派生字段：能不能自动投递取决于站点注册表，逐行求值会为列表摘要白跑注册表，
+        # 且它不是"岗位是什么"的信息，模型判断岗位内容时用不上。
+        "apply_supported",
     }
+)
+
+#: 仅在**岗位列表**（``compact=True``）里额外隐藏的大段正文：列表只需定位是哪一条，
+#: 一次 20 条把每条的 JD 正文都塞进去会瞬间撑爆上下文；要看正文用 ``get_job`` 单查。
+_JOB_BRIEF_COMPACT_EXCLUDED_FIELDS = frozenset(
+    {"description", "requirements", "additional_info", "note"}
+)
+
+
+def _job_brief(job: Job, *, compact: bool = False) -> dict:
+    """岗位的模型可见摘要：**从 ``JobOut`` 反射全部字段**，而不是手写白名单。
+
+    为什么改成反射：以前这里是手挑的几个键，岗位表一加列（``deadline``、``job_type``、
+    ``origin_source``……）AI 就永远看不到，只能再回来追着加——这是结构性缺陷，不是漏了
+    一个字段。现在以读取模型 ``JobOut`` 为唯一真相，加列即自动可见；要隐藏某列就进
+    ``_JOB_BRIEF_EXCLUDED_FIELDS`` 并写明理由。
+
+    ``compact=True`` 用于**岗位列表**：除排除项外再丢掉大段正文（``description`` /
+    ``requirements`` / ``additional_info`` / ``note``），避免一次列 20 条就把上下文撑爆——
+    列表只需要"是哪一条"，正文留给 ``get_job`` 单查时再给（此时 ``compact=False`` 全给）。
+    注意 ``compact`` 丢的是**已知的大文本列**，其余标量列（含新增的 ``deadline``）一律照常带出。
+
+    ``JobOut.model_validate`` 的读取校验器全是直通（见 schemas/job.py 的说明），
+    这里不会因历史数据而抛错；``model_dump`` 会带上 computed_field ``apply_supported``，
+    无害。
+    """
+    from ...schemas.job import JobOut
+
+    data = JobOut.model_validate(job).model_dump(mode="json")
+    excluded = _JOB_BRIEF_EXCLUDED_FIELDS
+    if compact:
+        excluded = excluded | _JOB_BRIEF_COMPACT_EXCLUDED_FIELDS
+    return {key: value for key, value in data.items() if key not in excluded}
 
 
 def _load_profile(db: Session) -> ProfileOut | None:

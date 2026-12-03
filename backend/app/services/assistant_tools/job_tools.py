@@ -98,7 +98,11 @@ def _tool_list_jobs(db: Session, arguments: dict) -> ToolResult:
     # 先取总数再分页：count() 作用在带 limit 的查询上会退化成"返回条数"。
     total = query.count()
     jobs = query.order_by(Job.updated_at.desc()).limit(limit).all()
-    payload = {"总数": total, "返回": len(jobs), "岗位": [_job_brief(job) for job in jobs]}
+    payload = {
+        "总数": total,
+        "返回": len(jobs),
+        "岗位": [_job_brief(job, compact=True) for job in jobs],
+    }
     return ToolResult(
         text=json.dumps(payload, ensure_ascii=False),
         summary=f"查看了 {len(jobs)} 个岗位",

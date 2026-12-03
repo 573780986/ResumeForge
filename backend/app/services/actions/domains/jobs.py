@@ -124,7 +124,11 @@ def _run_list_jobs(db: Session, payload: ListJobsInput) -> ActionOutcome:
     )
     if payload.limit is not None:
         text = json.dumps(
-            {"总数": total, "返回": len(jobs), "岗位": [_job_brief(job) for job in jobs]},
+            {
+                "总数": total,
+                "返回": len(jobs),
+                "岗位": [_job_brief(job, compact=True) for job in jobs],
+            },
             ensure_ascii=False,
         )
         summary = f"查看了 {len(jobs)} 个岗位"

@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from app.models.job import Job
 from app.schemas.profile import EducationIn, ProfileUpdate
 from app.services.assistant_tools import execute_tool, tool_definitions, tool_names
 from app.services.profile.profile_service import project_legacy_profile, update_profile
@@ -96,6 +97,55 @@ def test_update_job_only_changes_the_given_fields(db_session):
     text = execute_tool(db_session, "get_job", {"job_id": created["id"]}).text
     assert "新公司" in text
     assert "原岗位" in text
+
+
+def test_get_job_brief_reflects_every_job_out_field(db_session):
+    """get_job 的摘要必须**跟着 JobOut 自动走**，不能再是手写白名单。
+
+    回归：2026-12 之前 ``_job_brief`` 手挑几个键，岗位表新增 ``deadline`` 后 AI 仍旧读不到
+    ——根因是"白名单"这个结构本身。这里钉住：只要 ``deadline`` 在 JobOut 里，get_job 就一定
+    带出来；同时内部事务列（deleted_at/ghost_ignored/analysis_cache/note_images）不泄漏。
+    """
+    created = json.loads(execute_tool(db_session, "create_job", {"title": "数据岗"}).text)
+    job = db_session.get(Job, created["id"])
+    job.deadline = "2027-03-07"
+    job.origin_source = "BOSS直聘"
+    db_session.commit()
+
+    payload = json.loads(execute_tool(db_session, "get_job", {"job_id": created["id"]}).text)
+    assert payload["deadline"] == "2027-03-07"
+    assert payload["origin_source"] == "BOSS直聘"
+    # 必须覆盖 JobOut 的全部可见字段，而不是少数几个
+    from app.schemas.job import JobOut
+    from app.services.assistant_tools._shared import _JOB_BRIEF_EXCLUDED_FIELDS
+
+    visible = set(JobOut.model_fields) - _JOB_BRIEF_EXCLUDED_FIELDS
+    for field in visible:
+        assert field in payload, f"get_job 摘要漏掉了 JobOut 字段 {field}"
+    for hidden in _JOB_BRIEF_EXCLUDED_FIELDS:
+        assert hidden not in payload, f"内部字段 {hidden} 不该进模型摘要"
+
+
+def test_list_jobs_keeps_scalar_fields_but_drops_heavy_body(db_session):
+    """列表摘要（compact）要带出 ``deadline`` 这类标量列，但**丢掉大段正文**。
+
+    否则一次列 20 条、每条都把 JD 正文塞进来，会瞬间撑爆模型上下文；正文留给 get_job 单查。
+    """
+    created = json.loads(
+        execute_tool(
+            db_session,
+            "create_job",
+            {"title": "列岗测试", "description": "很长很长的一段岗位描述正文"},
+        ).text
+    )
+    job = db_session.get(Job, created["id"])
+    job.deadline = "2027-05-01"
+    db_session.commit()
+
+    payload = json.loads(execute_tool(db_session, "list_jobs", {"limit": 5}).text)
+    row = next(item for item in payload["岗位"] if item["id"] == created["id"])
+    assert row["deadline"] == "2027-05-01"  # 标量列照常带出
+    assert "description" not in row  # 正文列在列表里被隐藏
 
 
 def test_get_job_reports_a_missing_id_instead_of_guessing(db_session):
