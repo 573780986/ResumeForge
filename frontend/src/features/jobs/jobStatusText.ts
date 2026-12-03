@@ -34,3 +34,36 @@ export function jobStatusText(value: string): string {
   const labelKey = jobStatusLabelKey(normalized);
   return labelKey ? t(labelKey) : normalized;
 }
+
+/** 截止时间分档：给列表状态列做「自动切换 + 临近提醒」用（纯展示派生，不改库）。 */
+export const DEADLINE_TIERS = ["expired", "today", "soon", "normal"] as const;
+export type DeadlineTier = (typeof DEADLINE_TIERS)[number];
+
+/** 解析 `YYYY-MM-DD...` 为本地当天 0 点；解析不出（空串/“3 天前”）返回 null。 */
+function parseISODate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** 只比到「日」的整数天差：deadline - today（正数=还有几天，0=今天，负数=已过）。 */
+export function daysUntilDeadline(deadline: string, now: Date = new Date()): number | null {
+  const due = parseISODate(deadline);
+  if (!due) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due.getTime() - today.getTime()) / 86400000);
+}
+
+/**
+ * 档位：无 deadline 或解析不出 → null（不参与派生，显示原状态）；
+ * <0 已截止；=0 今天截止；<=7 临近截止；其余 normal。
+ */
+export function deadlineTier(deadline: string, now: Date = new Date()): DeadlineTier | null {
+  const days = daysUntilDeadline(deadline, now);
+  if (days === null) return null;
+  if (days < 0) return "expired";
+  if (days === 0) return "today";
+  if (days <= 7) return "soon";
+  return "normal";
+}

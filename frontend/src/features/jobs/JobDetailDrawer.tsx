@@ -353,6 +353,9 @@ export default function JobDetailDrawer({
                 <Descriptions.Item label={t("jobDetail.field.postedAt")}>
                   {job.posted_at || "-"}
                 </Descriptions.Item>
+                <Descriptions.Item label={t("jobDetail.field.deadline")}>
+                  {job.deadline || "-"}
+                </Descriptions.Item>
                 {/* 「录入方式」是系统记录的这条岗位怎么进来的（手动填写/粘贴识别/采集…），
                 与用户可编辑的「来源」是两回事；标签分开写，避免两个"来源"互相打架。 */}
                 <Descriptions.Item label={t("jobDetail.field.recognitionSource")}>

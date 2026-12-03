@@ -13,7 +13,7 @@ import type { SortOrder, TableRowSelection } from "antd/es/table/interface";
 import type { HTMLAttributes } from "react";
 import { useState } from "react";
 import JobResumeGraphModal from "./graph/JobResumeGraphModal";
-import { JOB_STATUS_META, type JobList, type Page } from "../../types";
+import { JOB_STATUS_META, JOB_STATUS_OPEN, type JobList, type Page } from "../../types";
 import { formatDateTime } from "../../utils/format";
 import { RowActions, RowContextMenu, type RowActionItem } from "../../components/common/RowActions";
 import { useToast } from "../../hooks/useToast";
@@ -24,7 +24,12 @@ import { t } from "../../i18n";
 import { jobTypeLabelKey } from "../../i18n/enum/jobs";
 import { useLocale } from "../../i18n/i18nContext";
 import { jobCopyMenu } from "./jobRowCopyActions";
-import { jobStatusText, normalizeJobStatus } from "./jobStatusText";
+import {
+  daysUntilDeadline,
+  deadlineTier,
+  jobStatusText,
+  normalizeJobStatus,
+} from "./jobStatusText";
 import { useJobExternalResumeUpload } from "./useJobExternalResumeUpload";
 
 // 值域与 pages/jobs/jobFilterOptions.ts 的 BatchAction 保持一致（新增动作两处同步改）；
@@ -124,7 +129,8 @@ export default function JobTable({
       title: t("jobTable.column.title"),
       dataIndex: "title",
       key: "title",
-      width: 260,
+      // 缩短约 1/6（260→220）：给后面新增的「截止时间」列腾位置。
+      width: 220,
       // 排序走服务端（R14）：本页数据本地排序在分页下必错。
       sorter: true,
       sortOrder: sortOrderFor("title", sortState),
@@ -151,7 +157,7 @@ export default function JobTable({
                 <Tag style={{ marginInlineEnd: 0 }}>{t(JOB_SOURCE_LABEL_KEYS.manual)}</Tag>
               )}
             </div>
-            <div style={{ marginTop: 4 }}>
+            <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: 4 }}>
               <SkillTags tags={job.keywords} max={4} />
             </div>
           </div>
@@ -177,7 +183,8 @@ export default function JobTable({
     {
       title: t("jobTable.column.salary"),
       dataIndex: "salary",
-      width: 130,
+      // 缩短约 1/6（130→108）。
+      width: 108,
       render: (value) => value || "-",
     },
     {
@@ -193,12 +200,31 @@ export default function JobTable({
     {
       title: t("jobTable.column.status"),
       dataIndex: "status",
-      width: 90,
-      render: (value: string) => {
+      width: 96,
+      render: (value: string, job) => {
+        // 截止时间派生（方案甲，纯展示、不改库、不影响投递逻辑）：
+        // 仅在「开放中」且有可解析 deadline 时按档位切换显示；已投递等用户态不覆盖。
+        const normalized = normalizeJobStatus(value);
+        if (normalized === JOB_STATUS_OPEN) {
+          const tier = deadlineTier(job.deadline);
+          const days = daysUntilDeadline(job.deadline);
+          if (tier === "expired") {
+            return <Tag color="default">{t("jobTable.deadline.status.expired")}</Tag>;
+          }
+          if (tier === "today") {
+            return <Tag color="red">{t("jobTable.deadline.status.today")}</Tag>;
+          }
+          if (tier === "soon") {
+            return (
+              <Tooltip title={t("jobTable.deadline.status.soonTip", { days: days ?? 0 })}>
+                <Tag color="orange">{t("jobTable.deadline.status.soon")}</Tag>
+              </Tooltip>
+            );
+          }
+        }
         // 先归一再查表：`active` / `open` 是历史落库值（见 jobStatusText.ts）。
         // 颜色仍来自 `types/job.ts` 的 JOB_STATUS_META（唯一来源），展示名来自语言包；
         // 两张表都没登记的取值按原逻辑回退，不丢信息。
-        const normalized = normalizeJobStatus(value);
         return (
           <Tag color={JOB_STATUS_META[normalized]?.color ?? "default"}>
             {jobStatusText(value) || "-"}
@@ -239,7 +265,8 @@ export default function JobTable({
       // 列里展示招聘信息自己写的 posted_at；排序键 `posted_desc` 也按它排——
       // 解析不出日期（空串 / "3 天前"）时后端回落到导入日期，不会把这类岗位甩到两端。
       key: "posted_at",
-      width: 150,
+      // 缩短约 1/6（150→125）。
+      width: 125,
       sorter: true,
       sortOrder: sortOrderFor("posted_at", sortState),
       // 默认就是倒序：把方向序列反过来，第一下点击才会真的变成升序。
@@ -248,6 +275,36 @@ export default function JobTable({
       sortDirections: ["descend", "ascend"],
       showSorterTooltip: { title: t("jobTable.sort.postedAt") },
       render: (value: string) => value || "-",
+    },
+    {
+      title: t("jobTable.column.deadline"),
+      dataIndex: "deadline",
+      key: "deadline",
+      // 和发布时间做一样：同宽同排序样式（服务端排序键见 jobs 接口，无该列时前端只展示）。
+      width: 125,
+      // 档位筛选：按截止时间的远近筛选（不是日期区间），与状态列的派生口径一致。
+      filters: [
+        { text: t("jobTable.deadline.filter.expired"), value: "expired" },
+        { text: t("jobTable.deadline.filter.today"), value: "today" },
+        { text: t("jobTable.deadline.filter.soon"), value: "soon" },
+        { text: t("jobTable.deadline.filter.normal"), value: "normal" },
+      ],
+      onFilter: (value, job) => deadlineTier((job as JobList).deadline) === value,
+      render: (value: string) => {
+        const days = daysUntilDeadline(value);
+        const tier = deadlineTier(value);
+        if (!value) return "-";
+        // 今天截止 / 临近截止的日期用颜色提示，和状态列的档位颜色呼应。
+        if (tier === "expired") return <Typography.Text type="secondary">{value}</Typography.Text>;
+        if (tier === "today") return <Typography.Text type="danger">{value}</Typography.Text>;
+        if (tier === "soon")
+          return (
+            <Tooltip title={t("jobTable.deadline.status.soonTip", { days: days ?? 0 })}>
+              <Typography.Text style={{ color: "var(--rf-warning-text)" }}>{value}</Typography.Text>
+            </Tooltip>
+          );
+        return value;
+      },
     },
     {
       title: t("jobTable.column.actions"),
@@ -341,7 +398,7 @@ export default function JobTable({
         // 10 列宽度之和 = 64+260+130+90+130+80+90+180+150+190 = 1364；
         // 沿用「比列宽和少 14px」的历史取值（原来 1330 / 1344），避免操作列加宽后
         // 表格总宽突然多出一截。
-        scroll={jobs?.items?.length ? { x: 1350 } : undefined}
+        scroll={jobs?.items?.length ? { x: 1400 } : undefined}
         components={{
           body: {
             // 整行右键即可编辑/删除；批量模式下不拦截右键，避免和选择操作打架。

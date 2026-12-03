@@ -232,7 +232,7 @@ describe("JobTable 空表可访问性", () => {
     expect(content).not.toBeNull();
     // 没有 overflow-x，容器就不是"可滚动区域"——空表不该出现一个没有任何可聚焦元素的滚动区。
     expect(content?.style.overflowX).toBe("");
-    // 表格也不再被钉成固定 1350px 宽；auto 布局会把列宽压回容器宽度，不会反向造成页面级横向溢出。
+    // 表格也不再被钉成固定 1400px 宽；auto 布局会把列宽压回容器宽度，不会反向造成页面级横向溢出。
     expect(container.querySelector<HTMLElement>("table")?.style.width).toBe("");
   });
 
@@ -242,7 +242,57 @@ describe("JobTable 空表可访问性", () => {
     const content = container.querySelector<HTMLElement>(".ant-table-content");
     expect(content?.style.overflowX).toBe("auto");
     // 操作列 170 → 190（条目 01：多一个三点按钮），列宽和 1344 → 1364，scroll.x 同步 +20。
-    expect(container.querySelector<HTMLElement>("table")?.style.width).toBe("1350px");
+    expect(container.querySelector<HTMLElement>("table")?.style.width).toBe("1400px");
+  });
+});
+
+describe("JobTable 截止时间列与状态派生", () => {
+  /** 归一今天，构造相对日期，避免用例随真实日期漂移。 */
+  function iso(offsetDays: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+
+  it("有 deadline 时在截止时间列展示原文", () => {
+    renderTable([makeJob({ deadline: "2027-03-07" })]);
+    expect(screen.getByText("2027-03-07")).toBeInTheDocument();
+  });
+
+  it("开放中 + 已过截止 → 状态显示「已截止」", () => {
+    renderTable([makeJob({ status: "开放中", deadline: iso(-1) })]);
+    expect(screen.getByText(t("jobTable.deadline.status.expired"))).toBeInTheDocument();
+    expect(screen.queryByText(STATUS_OPEN)).not.toBeInTheDocument();
+  });
+
+  it("开放中 + 今天截止 → 状态显示「今天截止」", () => {
+    renderTable([makeJob({ status: "开放中", deadline: iso(0) })]);
+    expect(screen.getByText(t("jobTable.deadline.status.today"))).toBeInTheDocument();
+  });
+
+  it("开放中 + 7 天内截止 → 状态显示「临近截止」", () => {
+    renderTable([makeJob({ status: "开放中", deadline: iso(3) })]);
+    expect(screen.getByText(t("jobTable.deadline.status.soon"))).toBeInTheDocument();
+  });
+
+  it("开放中 + 截止还远 → 保持「开放中」", () => {
+    renderTable([makeJob({ status: "开放中", deadline: iso(30) })]);
+    expect(screen.getByText(STATUS_OPEN)).toBeInTheDocument();
+    expect(screen.queryByText(t("jobTable.deadline.status.soon"))).not.toBeInTheDocument();
+  });
+
+  it("已投递不被截止时间覆盖（用户态优先）", () => {
+    renderTable([makeJob({ status: "已投递", deadline: iso(-5) })]);
+    expect(screen.queryByText(t("jobTable.deadline.status.expired"))).not.toBeInTheDocument();
+    // 已投递是用户手填态，不被截止时间覆盖。
+    expect(screen.getByText(t("enumsJobs.status.applied"))).toBeInTheDocument();
+  });
+
+  it("无 deadline 时状态保持原样", () => {
+    renderTable([makeJob({ status: "开放中", deadline: "" })]);
+    expect(screen.getByText(STATUS_OPEN)).toBeInTheDocument();
   });
 });
 

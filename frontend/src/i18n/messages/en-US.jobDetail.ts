@@ -37,6 +37,7 @@ const jobDetail = {
   "jobDetail.field.jobType": "Job type",
   "jobDetail.field.status": "Status",
   "jobDetail.field.postedAt": "Posted",
+  "jobDetail.field.deadline": "Deadline",
   "jobDetail.field.source": "Source",
   "jobDetail.field.recognitionSource": "Entry method",
   "jobDetail.section.skills": "Skill tags",

@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import type { Job } from "../../types";
+import { t } from "../../i18n";
 import JobDetailDrawer from "./JobDetailDrawer";
 
 const trackerMocks = vi.hoisted(() => ({ listTracksPage: vi.fn() }));
@@ -91,6 +92,19 @@ function renderDrawer(job: Job) {
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
+});
+
+describe("JobDetailDrawer 报名截止字段", () => {
+  it("有截止时间时在明细里展示", () => {
+    renderDrawer({ ...BASE_JOB, deadline: "2027-03-07" });
+    expect(screen.getByText(t("jobDetail.field.deadline"))).toBeInTheDocument();
+    expect(screen.getByText("2027-03-07")).toBeInTheDocument();
+  });
+
+  it("无截止时间时显示占位「-」", () => {
+    renderDrawer({ ...BASE_JOB, deadline: "" });
+    expect(screen.getByText(t("jobDetail.field.deadline"))).toBeInTheDocument();
+  });
 });
 
 describe("JobDetailDrawer 投递来源闸门", () => {
